@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.wanlvback.mapper.SpotReservationSlotMapper">
+
+    <resultMap id="SpotReservationSlotResultMap" type="com.example.wanlvback.pojo.entity.SpotReservationSlot">
+        <id column="id" property="id"/>
+        <result column="scenic_area_id" property="scenicAreaId"/>
+        <result column="spot_id" property="spotId"/>
+        <result column="rule_id" property="ruleId"/>
+        <result column="visit_date" property="visitDate"/>
+        <result column="start_time" property="startTime"/>
+        <result column="end_time" property="endTime"/>
+        <result column="total_capacity" property="totalCapacity"/>
+        <result column="reserved_count" property="reservedCount"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, scenic_area_id, spot_id, rule_id, visit_date, start_time, end_time,
+        total_capacity, reserved_count, status, remark, create_by, create_time, update_by, update_time
+    </sql>
+
+    <select id="getById" resultMap="SpotReservationSlotResultMap">
+        select <include refid="Base_Column_List"/>
+        from spot_reservation_slot
+        where id = #{id}
+        limit 1
+    </select>
+
+    <select id="getBySpotDateTime" resultMap="SpotReservationSlotResultMap">
+        select <include refid="Base_Column_List"/>
+        from spot_reservation_slot
+        where spot_id = #{spotId}
+          and visit_date = #{visitDate}
+          and start_time = #{startTime}
+          and end_time = #{endTime}
+        limit 1
+    </select>
+
+    <select id="pageQuery" resultMap="SpotReservationSlotResultMap">
+        select <include refid="Base_Column_List"/>
+        from spot_reservation_slot
+        where 1 = 1
+        <if test="scenicAreaId != null">and scenic_area_id = #{scenicAreaId}</if>
+        <if test="spotId != null">and spot_id = #{spotId}</if>
+        <if test="visitDate != null">and visit_date = #{visitDate}</if>
+        <if test="startDate != null">and visit_date &gt;= #{startDate}</if>
+        <if test="endDate != null">and visit_date &lt;= #{endDate}</if>
+        <if test="status != null">and status = #{status}</if>
+        order by visit_date desc, start_time asc, id desc
+    </select>
+
+    <select id="listBySpotAndDate" resultMap="SpotReservationSlotResultMap">
+        select <include refid="Base_Column_List"/>
+        from spot_reservation_slot
+        where spot_id = #{spotId}
+          and visit_date = #{visitDate}
+        order by start_time asc, id asc
+    </select>
+
+    <select id="listDashboardCapacitySpots" resultType="com.example.wanlvback.pojo.vo.ReservationDashboardVO$CapacitySpotVO">
+        select
+            s.spot_id as spotId,
+            max(sp.spot_name) as spotName,
+            coalesce(sum(s.total_capacity), 0) as totalCapacity,
+            coalesce(sum(s.reserved_count), 0) as reservedCount,
+            greatest(coalesce(sum(s.total_capacity), 0) - coalesce(sum(s.reserved_count), 0), 0) as remainingCount,
+            case
+                when coalesce(sum(s.total_capacity), 0) = 0 then 0
+                else round(coalesce(sum(s.reserved_count), 0) * 100.0 / sum(s.total_capacity), 1)
+            end as usageRate
+        from spot_reservation_slot s
+        left join scenic_spot sp on sp.id = s.spot_id and sp.deleted = 0
+        where s.visit_date = #{visitDate}
+        <if test="scenicAreaId != null">and s.scenic_area_id = #{scenicAreaId}</if>
+        group by s.spot_id
+        order by usageRate desc, reservedCount desc, s.spot_id asc
+    </select>
+
+    <select id="listDashboardPeakTimes" resultType="com.example.wanlvback.pojo.vo.ReservationDashboardVO$PeakTimeVO">
+        select
+            s.start_time as startTime,
+            s.end_time as endTime,
+            concat(date_format(s.start_time, '%H:%i'), '-', date_format(s.end_time, '%H:%i')) as timeRange,
+            coalesce(sum(s.reserved_count), 0) as visitorCount
+        from spot_reservation_slot s
+        where s.visit_date = #{visitDate}
+        <if test="scenicAreaId != null">and s.scenic_area_id = #{scenicAreaId}</if>
+        group by s.start_time, s.end_time
+        order by visitorCount desc, s.start_time asc
+        limit #{limit}
+    </select>
+
+    <insert id="insert" parameterType="com.example.wanlvback.pojo.entity.SpotReservationSlot" useGeneratedKeys="true" keyProperty="id">
+        insert into spot_reservation_slot (
+            scenic_area_id, spot_id, rule_id, visit_date, start_time, end_time,
+            total_capacity, reserved_count, status, remark, create_by, create_time, update_by, update_time
+        ) values (
+            #{scenicAreaId}, #{spotId}, #{ruleId}, #{visitDate}, #{startTime}, #{endTime},
+            #{totalCapacity}, #{reservedCount}, #{status}, #{remark}, #{createBy}, #{createTime}, #{updateBy}, #{updateTime}
+        )
+    </insert>
+
+    <update id="updateById" parameterType="com.example.wanlvback.pojo.entity.SpotReservationSlot">
+        update spot_reservation_slot
+        <set>
+            <if test="totalCapacity != null">total_capacity = #{totalCapacity},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = now()
+        </set>
+        where id = #{id}
+    </update>
+
+    <update id="increaseReservedCount">
+        update spot_reservation_slot
+        set reserved_count = reserved_count + #{visitorCount},
+            update_time = now()
+        where id = #{id}
+          and status = 1
+          and reserved_count + #{visitorCount} &lt;= total_capacity
+    </update>
+
+    <update id="decreaseReservedCount">
+        update spot_reservation_slot
+        set reserved_count = reserved_count - #{visitorCount},
+            update_time = now()
+        where id = #{id}
+          and reserved_count &gt;= #{visitorCount}
+    </update>
+
+</mapper>

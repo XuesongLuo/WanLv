@@ -1,0 +1,78 @@
+rag_summarize_prompt_path: prompts/rag_summarize.md
+session_analysis_prompt_path: prompts/session_analysis.md
+system_prompt:
+  base_prompt_path: prompts/base.md
+  default_modules:
+    - rag_qa
+  modules:
+    rag_qa:
+      path: prompts/modules/rag_qa.md
+      priority: 10
+      keywords:
+        - 景点
+        - 介绍
+        - 开放
+        - 时间
+        - 演出
+        - 表演
+        - 门票
+        - 票价
+        - 规则
+        - 注意事项
+        - 知识库
+    reservation:
+      path: prompts/modules/reservation.md
+      priority: 20
+      keywords:
+        - 预约
+        - 预订
+        - 下单
+        - 订票
+        - 取消预约
+        - 取消订单
+        - 预约订单
+        - 可预约
+        - 名额
+        - 时段
+        - 入园人
+        - 身份证
+    route_recommend:
+      path: prompts/modules/route_recommend.md
+      priority: 30
+      keywords:
+        - 路线
+        - 定制路线
+        - 地图轨迹
+        - 轨迹
+        - GeoJSON
+        - geojson
+        - 路线图
+        - 游玩路线
+        - 怎么玩
+        - 怎么逛
+        - 推荐
+        - 规划
+        - 安排
+        - 亲子
+        - 老人
+        - 拍照
+        - 打卡
+        - 半日游
+        - 一日游
+        - 两日游
+    time:
+      path: prompts/modules/time.md
+      priority: 80
+      keywords:
+        - 今天
+        - 明天
+        - 后天
+        - 昨天
+        - 本周
+        - 周末
+        - 现在
+        - 当前
+        - 几点
+        - 上午
+        - 下午
+        - 晚上

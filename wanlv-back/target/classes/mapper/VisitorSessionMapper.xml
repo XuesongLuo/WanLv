@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.wanlvback.mapper.VisitorSessionMapper">
+
+    <resultMap id="VisitorSessionResultMap" type="com.example.wanlvback.pojo.entity.VisitorSession">
+        <id column="id" property="id"/>
+        <result column="session_code" property="sessionCode"/>
+        <result column="user_id" property="userId"/>
+        <result column="user_nickname" property="userNickname"/>
+        <result column="age" property="age"/>
+        <result column="gender" property="gender"/>
+        <result column="report_date" property="reportDate"/>
+        <result column="session_type" property="sessionType"/>
+        <result column="session_status" property="sessionStatus"/>
+        <result column="scenic_area_id" property="scenicAreaId"/>
+        <result column="scenic_area_source" property="scenicAreaSource"/>
+        <result column="scenic_area_confirmed" property="scenicAreaConfirmed"/>
+        <result column="source_type" property="sourceType"/>
+        <result column="source_id" property="sourceId"/>
+        <result column="attraction_name" property="attractionName"/>
+        <result column="attraction_type" property="attractionType"/>
+        <result column="attraction_content" property="attractionContent"/>
+        <result column="stay_duration" property="stayDuration"/>
+        <result column="group_size" property="groupSize"/>
+        <result column="ticket_cost" property="ticketCost"/>
+        <result column="food_cost" property="foodCost"/>
+        <result column="shopping_cost" property="shoppingCost"/>
+        <result column="transport_cost" property="transportCost"/>
+        <result column="entertainment_cost" property="entertainmentCost"/>
+        <result column="total_cost" property="totalCost"/>
+        <result column="satisfaction" property="satisfaction"/>
+        <result column="interaction_count" property="interactionCount"/>
+        <result column="summary" property="summary"/>
+        <result column="overall_sentiment" property="overallSentiment"/>
+        <result column="sentiment_score" property="sentimentScore"/>
+        <result column="focus_topics" property="focusTopics"/>
+        <result column="interest_tags" property="interestTags"/>
+        <result column="service_suggestions" property="serviceSuggestions"/>
+        <result column="knowledge_gap_points" property="knowledgeGapPoints"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <select id="getByUserIdAndReportDate" resultMap="VisitorSessionResultMap">
+        select *
+        from visitor_session
+        where user_id = #{userId}
+          and report_date = #{reportDate}
+        limit 1
+    </select>
+
+    <select id="getById" resultMap="VisitorSessionResultMap">
+        select *
+        from visitor_session
+        where id = #{id}
+        limit 1
+    </select>
+
+    <select id="listByReportDate" resultMap="VisitorSessionResultMap">
+        select *
+        from visitor_session
+        where report_date = #{reportDate}
+        order by id asc
+    </select>
+
+    <select id="listAnalyzedByUserId" resultMap="VisitorSessionResultMap">
+        select *
+        from visitor_session
+        where user_id = #{userId}
+          and session_status = 'ANALYZED'
+          and summary is not null
+          and summary != ''
+        order by report_date asc, id asc
+    </select>
+
+    <insert id="insert" parameterType="com.example.wanlvback.pojo.entity.VisitorSession" useGeneratedKeys="true" keyProperty="id">
+        insert into visitor_session (
+            session_code,
+            user_id,
+            user_nickname,
+            age,
+            gender,
+            report_date,
+            session_type,
+            session_status,
+            scenic_area_id,
+            scenic_area_source,
+            scenic_area_confirmed,
+            source_type,
+            source_id,
+            attraction_name,
+            attraction_type,
+            attraction_content,
+            stay_duration,
+            group_size,
+            ticket_cost,
+            food_cost,
+            shopping_cost,
+            transport_cost,
+            entertainment_cost,
+            total_cost,
+            satisfaction,
+            interaction_count,
+            summary,
+            overall_sentiment,
+            sentiment_score,
+            focus_topics,
+            interest_tags,
+            service_suggestions,
+            knowledge_gap_points,
+            create_time,
+            update_time
+        ) values (
+            #{sessionCode},
+            #{userId},
+            #{userNickname},
+            #{age},
+            #{gender},
+            #{reportDate},
+            #{sessionType},
+            #{sessionStatus},
+            #{scenicAreaId},
+            #{scenicAreaSource},
+            #{scenicAreaConfirmed},
+            #{sourceType},
+            #{sourceId},
+            #{attractionName},
+            #{attractionType},
+            #{attractionContent},
+            #{stayDuration},
+            #{groupSize},
+            #{ticketCost},
+            #{foodCost},
+            #{shoppingCost},
+            #{transportCost},
+            #{entertainmentCost},
+            #{totalCost},
+            #{satisfaction},
+            #{interactionCount},
+            #{summary},
+            #{overallSentiment},
+            #{sentimentScore},
+            #{focusTopics},
+            #{interestTags},
+            #{serviceSuggestions},
+            #{knowledgeGapPoints},
+            #{createTime},
+            #{updateTime}
+        )
+    </insert>
+
+    <update id="updateScenicAreaInfo" parameterType="com.example.wanlvback.pojo.entity.VisitorSession">
+        update visitor_session
+        set scenic_area_id = #{scenicAreaId},
+            scenic_area_source = #{scenicAreaSource},
+            scenic_area_confirmed = #{scenicAreaConfirmed},
+            session_type = #{sessionType},
+            update_time = now()
+        where id = #{id}
+    </update>
+
+    <update id="updateAnalysisResult" parameterType="com.example.wanlvback.pojo.entity.VisitorSession">
+        update visitor_session
+        set session_status = #{sessionStatus},
+            interaction_count = #{interactionCount},
+            summary = #{summary},
+            overall_sentiment = #{overallSentiment},
+            sentiment_score = #{sentimentScore},
+            focus_topics = #{focusTopics},
+            interest_tags = #{interestTags},
+            service_suggestions = #{serviceSuggestions},
+            knowledge_gap_points = #{knowledgeGapPoints},
+            update_time = now()
+        where id = #{id}
+    </update>
+
+</mapper>

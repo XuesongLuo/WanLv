@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.wanlvback.mapper.SysNormalUserMapper">
+
+    <resultMap id="SysNormalUserResultMap" type="com.example.wanlvback.pojo.entity.SysNormalUser">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="nickname" property="nickname"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="avatar_url" property="avatarUrl"/>
+        <result column="gender" property="gender"/>
+        <result column="age" property="age"/>
+        <result column="interest_tags" property="interestTags"/>
+        <result column="status" property="status"/>
+        <result column="real_name_status" property="realNameStatus"/>
+        <result column="real_name" property="realName"/>
+        <result column="id_card_masked" property="idCardMasked"/>
+        <result column="id_card_hash" property="idCardHash"/>
+        <result column="real_name_time" property="realNameTime"/>
+        <result column="last_login_time" property="lastLoginTime"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <select id="getByUsername" resultMap="SysNormalUserResultMap">
+        select id,
+               username,
+               password,
+               nickname,
+               phone,
+               email,
+               avatar_url,
+               gender,
+               age,
+               interest_tags,
+               status,
+               real_name_status,
+               real_name,
+               id_card_masked,
+               id_card_hash,
+               real_name_time,
+               last_login_time,
+               deleted,
+               create_time,
+               update_time
+        from sys_normal_user
+        where username = #{username}
+        limit 1
+    </select>
+
+    <select id="getByPhone" resultMap="SysNormalUserResultMap">
+        select id,
+               username,
+               password,
+               nickname,
+               phone,
+               email,
+               avatar_url,
+               gender,
+               age,
+               interest_tags,
+               status,
+               real_name_status,
+               real_name,
+               id_card_masked,
+               id_card_hash,
+               real_name_time,
+               last_login_time,
+               deleted,
+               create_time,
+               update_time
+        from sys_normal_user
+        where phone = #{phone}
+          and deleted = 0
+        limit 1
+    </select>
+
+    <select id="getById" resultMap="SysNormalUserResultMap">
+        select id,
+               username,
+               password,
+               nickname,
+               phone,
+               email,
+               avatar_url,
+               gender,
+               age,
+               interest_tags,
+               status,
+               real_name_status,
+               real_name,
+               id_card_masked,
+               id_card_hash,
+               real_name_time,
+               last_login_time,
+               deleted,
+               create_time,
+               update_time
+        from sys_normal_user
+        where id = #{id}
+        limit 1
+    </select>
+
+    <select id="getByIdCardHash" resultMap="SysNormalUserResultMap">
+        select id,
+               username,
+               password,
+               nickname,
+               phone,
+               email,
+               avatar_url,
+               gender,
+               age,
+               interest_tags,
+               status,
+               real_name_status,
+               real_name,
+               id_card_masked,
+               id_card_hash,
+               real_name_time,
+               last_login_time,
+               deleted,
+               create_time,
+               update_time
+        from sys_normal_user
+        where id_card_hash = #{idCardHash}
+          and real_name_status = 1
+          and deleted = 0
+        limit 1
+    </select>
+
+    <insert id="insert" parameterType="com.example.wanlvback.pojo.entity.SysNormalUser" useGeneratedKeys="true" keyProperty="id">
+        insert into sys_normal_user (
+            username,
+            password,
+            nickname,
+            phone,
+            email,
+            avatar_url,
+            gender,
+            age,
+            interest_tags,
+            status,
+            real_name_status,
+            real_name,
+            id_card_masked,
+            id_card_hash,
+            real_name_time,
+            last_login_time,
+            deleted,
+            create_time,
+            update_time
+        ) values (
+            #{username},
+            #{password},
+            #{nickname},
+            #{phone},
+            #{email},
+            #{avatarUrl},
+            #{gender},
+            #{age},
+            #{interestTags},
+            #{status},
+            #{realNameStatus},
+            #{realName},
+            #{idCardMasked},
+            #{idCardHash},
+            #{realNameTime},
+            #{lastLoginTime},
+            #{deleted},
+            #{createTime},
+            #{updateTime}
+        )
+    </insert>
+
+    <update id="updateById" parameterType="com.example.wanlvback.pojo.entity.SysNormalUser">
+        update sys_normal_user
+        <set>
+            <if test="username != null and username != ''">
+                username = #{username},
+            </if>
+            <if test="password != null and password != ''">
+                password = #{password},
+            </if>
+            <if test="nickname != null and nickname != ''">
+                nickname = #{nickname},
+            </if>
+            <if test="phone != null and phone != ''">
+                phone = #{phone},
+            </if>
+            <if test="email != null and email != ''">
+                email = #{email},
+            </if>
+            <if test="avatarUrl != null and avatarUrl != ''">
+                avatar_url = #{avatarUrl},
+            </if>
+            <if test="gender != null">
+                gender = #{gender},
+            </if>
+            <if test="age != null">
+                age = #{age},
+            </if>
+            <if test="interestTags != null and interestTags != ''">
+                interest_tags = #{interestTags},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="realNameStatus != null">
+                real_name_status = #{realNameStatus},
+            </if>
+            <if test="realName != null and realName != ''">
+                real_name = #{realName},
+            </if>
+            <if test="idCardMasked != null and idCardMasked != ''">
+                id_card_masked = #{idCardMasked},
+            </if>
+            <if test="idCardHash != null and idCardHash != ''">
+                id_card_hash = #{idCardHash},
+            </if>
+            <if test="realNameTime != null">
+                real_name_time = #{realNameTime},
+            </if>
+            update_time = now()
+        </set>
+        where id = #{id}
+          and deleted = 0
+    </update>
+
+    <update id="logicalDeleteById">
+        update sys_normal_user
+        set deleted = 1,
+            status = 0,
+            update_time = now()
+        where id = #{id}
+          and deleted = 0
+    </update>
+
+    <update id="updatePasswordById">
+        update sys_normal_user
+        set password = #{password},
+            update_time = now()
+        where id = #{id}
+    </update>
+
+    <update id="updateLastLoginTime">
+        update sys_normal_user
+        set last_login_time = #{lastLoginTime},
+            update_time = now()
+        where id = #{id}
+    </update>
+
+    <update id="updateRealNameInfo">
+        update sys_normal_user
+        set real_name_status = #{realNameStatus},
+            real_name = #{realName},
+            id_card_masked = #{idCardMasked},
+            id_card_hash = #{idCardHash},
+            <if test="gender != null">
+                gender = #{gender},
+            </if>
+            <if test="age != null">
+                age = #{age},
+            </if>
+            real_name_time = #{realNameTime},
+            update_time = now()
+        where id = #{id}
+          and deleted = 0
+    </update>
+
+    <select id="listAll" resultMap="SysNormalUserResultMap">
+        select id,
+               username,
+               password,
+               nickname,
+               phone,
+               email,
+               avatar_url,
+               gender,
+               age,
+               interest_tags,
+               status,
+               real_name_status,
+               real_name,
+               id_card_masked,
+               id_card_hash,
+               real_name_time,
+               last_login_time,
+               deleted,
+               create_time,
+               update_time
+        from sys_normal_user
+        where deleted = 0
+        order by create_time desc, id desc
+    </select>
+    <select id="pageQuery" resultType="com.example.wanlvback.pojo.entity.SysNormalUser">
+        select * from sys_normal_user
+        where deleted = 0
+    </select>
+
+</mapper>

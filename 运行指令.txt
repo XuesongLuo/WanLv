@@ -1,0 +1,28 @@
+1. 后端 wanlv-back
+
+cd D:\CoWorkProjects\WanLvSystem\wanlv-back
+mvn spring-boot:run
+后端地址：http://127.0.0.1:8080
+
+2. 前端 wanlv-web
+
+cd D:\CoWorkProjects\WanLvSystem\wanlv-web
+pnpm install
+pnpm dev
+如果你没有 pnpm，用：
+
+npm install
+npm run dev
+前端通常是：http://127.0.0.1:5173
+
+3. 数字人 Wanlv-livetalking 男数字人
+
+cd D:\CoWorkProjects\WanLvSystem\Wanlv-livetalking
+.\start-male.bat
+男数字人服务：http://127.0.0.1:8010
+测试页：http://127.0.0.1:8010/dashboard.html 或 http://127.0.0.1:8010/webrtcapi.html
+
+4. 数字人 Wanlv-livetalking 女数字人
+
+cd D:\CoWorkProjects\WanLvSystem\Wanlv-livetalking
+.\start-famale.bat

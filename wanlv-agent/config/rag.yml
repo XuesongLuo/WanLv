@@ -1,0 +1,32 @@
+# openai
+#chat_model_name: "qwen3-4b"  # 对话模型
+#chat_model_base_url: "http://localhost:1234/v1"  # 对话请求路径
+#chat_model_api_key: "None"  # 对话API密钥
+
+# deepseek-API
+chat_model_name: "deepseek-chat"  # 对话模型
+chat_model_base_url: "https://api.deepseek.com"  # 对话请求路径
+chat_model_api_key: "sk-8bc45434abc04e278e6b440f9c30008d"  # 对话API密钥
+
+# mimo-API
+#chat_model_name: "mimo-v2.5"  # 对话模型
+#chat_model_base_url: "https://token-plan-cn.xiaomimimo.com/v1"  # 对话请求路径
+#chat_model_api_key: "tp-ccp7ipo4u8yowu6uk86i8j5p0par6kmhzyeaknkmdcrpyavp"  # 对话API密钥
+
+embedding_provider: "local_huggingface"  # local_huggingface | openai_compatible
+embedding_model_name: "BAAI/bge-small-zh-v1.5"
+embedding_model_local_path: "models/BAAI/bge-small-zh-v1.5"
+embedding_dimensions:
+  local_huggingface: 512
+  openai_compatible: 2560
+embedding_model_base_url: "http://localhost:1234/v1"  # only used by openai_compatible
+embedding_model_api_key: "None"  # only used by openai_compatible
+check_embedding_ctx_length: False  # only used by openai_compatible
+tiktoken_enabled: True  # only used by openai_compatible
+embedding_model_kwargs:
+  device: "cpu"
+embedding_encode_kwargs:
+  normalize_embeddings: True
+
+is_history: True  # 是否开启对话历史记录(True开启，False关闭)
+summary_frequency: 4  # 每多少条消息生成一次摘要

@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.idea/
+logs/
+chroma_db/
+chroma_db_local_hf/
+models/
+tmp_chroma_smoketest/
+tmp_sqlite_smoketest.db
+tmp_sqlite_smoketest.db-journal

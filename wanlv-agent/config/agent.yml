@@ -1,0 +1,9 @@
+external_data_path: data/external/records.csv
+
+backend:
+  base_url: "http://127.0.0.1:8080"
+  timeout: 10
+
+backend_api_prefix:
+  reservation: "/reservation/agent"
+  route: "/map/agent"
