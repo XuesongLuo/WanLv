@@ -1,8 +1,80 @@
-1. 后端 wanlv-back
+1. 后端 python-back + wanlv-agent
 
-cd D:\CoWorkProjects\WanLvSystem\wanlv-back
-mvn spring-boot:run
-后端地址：http://127.0.0.1:8080
+请分别打开两个终端。python-back 与 wanlv-agent 可以任意顺序独立启动。
+
+1.1 业务后端 python-back
+
+cd D:\CoWorkProjects\WanLvSystem\python-back
+
+首次运行（没有 .venv）时执行：
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+
+启动前保证 MySQL 服务已运行，并在 .env 中填写可用账号。
+该账号首次启动需要 CREATE DATABASE、CREATE TABLE、ALTER TABLE 权限。
+
+新电脑首次需要同时导入精选景区业务数据时，额外执行一次：
+.\.venv\Scripts\python.exe -m app.db.seed_import
+
+这个导入命令会先创建数据库和全部 21 张表，然后导入 50 条精选基础数据，
+不要求 python-back 已经启动。完成后再执行下面的 Uvicorn 启动命令。
+它只保留东湖植物园、灵山胜境及其景点、道路、官方路线和有效预约规则；
+不会导入测试景区、账号、手机号、聊天/会话、日志、订单、游客和过期预约时段。
+重复执行会跳过已存在的数据，不会覆盖已有修改。日常启动不需要执行此命令。
+
+已有 .venv 时直接启动（不需要手动激活）：
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8081 --reload
+
+也可以先激活再启动：
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8081 --reload
+
+后端地址：http://127.0.0.1:8081
+API 地址：http://127.0.0.1:8081/api/v1
+API 文档：http://127.0.0.1:8081/docs
+健康检查：http://127.0.0.1:8081/api/v1/health
+
+数据库说明：
+python-back 启动时会自动创建 MYSQL_DB 指定的数据库（默认 wanlv），
+并自动创建原 Java 系统的 19 张完整业务表，以及 Python 新增的
+session_analysis_report、knowledge_content_document 两张表。
+重复启动不会删除或覆盖已有数据。
+默认建表 SQL 路径：../wanlv-back/src/main/resources/sql/wanlv.sql
+如果只复制 python-back 目录，需要同时复制该 SQL 文件，并在 .env 中修改
+WANLV_LEGACY_SCHEMA_PATH；如由 DBA 管理表结构，可设 WANLV_SCHEMA_AUTO_INIT=false。
+
+1.2 Agent 服务 wanlv-agent
+
+cd D:\CoWorkProjects\WanLvSystem\wanlv-agent
+
+首次运行（没有 .venv）时执行：
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+
+已有 .venv 时直接启动（不需要手动激活）：
+.\.venv\Scripts\python.exe api_server.py
+
+也可以先激活再启动：
+.\.venv\Scripts\Activate.ps1
+python api_server.py
+
+Agent 地址：http://127.0.0.1:8000
+Agent 健康检查：http://127.0.0.1:8000/health
+
+如果 requirements.txt 有修改，启动前执行：
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+说明：python-back 暂不可用时，Agent 会使用最近一次成功缓存的工具 manifest；全新环境没有缓存时，Agent 仍可启动核心聊天服务，但预约和路线工具会等 python-back 可用后再加载。
+
+两个服务都可以按 Ctrl+C 停止。
+
+注意：wanlv-back 已归档，不再启动 8080 Java 后端。
 
 2. 前端 wanlv-web
 

@@ -1,5 +1,6 @@
 package com.example.wanlvback.controller;
 
+import com.example.wanlvback.pojo.dto.AgentRequestContextDTO;
 import com.example.wanlvback.pojo.dto.AgentRouteGeoGenerateDTO;
 import com.example.wanlvback.pojo.dto.MapInteractionLogDTO;
 import com.example.wanlvback.pojo.dto.RouteGeoGenerateDTO;
@@ -20,6 +21,8 @@ import com.example.wanlvback.pojo.vo.TourRouteVO;
 import com.example.wanlvback.result.PageResult;
 import com.example.wanlvback.result.Result;
 import com.example.wanlvback.service.MapService;
+import com.example.wanlvback.utils.AgentRequestContextResolver;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -44,6 +47,9 @@ public class MapController {
 
     @Autowired
     private MapService mapService;
+
+    @Autowired
+    private AgentRequestContextResolver agentRequestContextResolver;
 
     /**
      * 新增景区基础信息。
@@ -225,7 +231,10 @@ public class MapController {
      * Agent 根据临时景点顺序生成定制路线轨迹，落库后只返回成功状态。
      */
     @PostMapping("/agent/routes/geo/generate")
-    public Result<Boolean> generateAgentRouteGeo(@RequestBody AgentRouteGeoGenerateDTO agentRouteGeoGenerateDTO) {
+    public Result<Boolean> generateAgentRouteGeo(@RequestBody AgentRouteGeoGenerateDTO agentRouteGeoGenerateDTO,
+                                                 HttpServletRequest request) {
+        AgentRequestContextDTO context = agentRequestContextResolver.resolve(request);
+        log.info("agent route geo generate request context: {}", agentRequestContextResolver.summarize(context));
         log.info("收到Agent定制路线轨迹生成请求, userId={}, scenicName={}, spotCount={}",
                 agentRouteGeoGenerateDTO == null ? null : agentRouteGeoGenerateDTO.getUserId(),
                 agentRouteGeoGenerateDTO == null ? null : agentRouteGeoGenerateDTO.getScenicName(),
@@ -239,7 +248,10 @@ public class MapController {
      */
     @GetMapping("/agent-route-geos/latest")
     public Result<AgentRouteGeoVO> getLatestAgentRouteGeo(@RequestParam Long userId,
-                                                          @RequestParam Long scenicAreaId) {
+                                                          @RequestParam Long scenicAreaId,
+                                                          HttpServletRequest request) {
+        AgentRequestContextDTO context = agentRequestContextResolver.resolve(request);
+        log.info("agent route geo latest request context: {}", agentRequestContextResolver.summarize(context));
         log.info("收到Agent定制路线查询请求, userId={}, scenicAreaId={}", userId, scenicAreaId);
         return Result.success(mapService.getLatestAgentRouteGeo(userId, scenicAreaId));
     }

@@ -5,7 +5,7 @@ import { ElMessage } from 'element-plus'
 import { pinia, useUserStore } from '@/stores'
 import {
   agentChatApi,
-  bindSessionScenicAreaApi,
+  bindSessionApi,
   fetchDigitalHuman,
   fetchInterruptTalk,
   sendWebRTCOffer,
@@ -338,7 +338,7 @@ const sendChatMessage = async ({ presetText = '', messageType = 'text' } = {}) =
   try {
     const result = await agentChatApi({
       userId: currentUserId.value,
-      content: messageType === 'voice' ? undefined : message,
+      query: message,
       messageType,
       voiceText: messageType === 'voice' ? message : null,
       scenicAreaId: chatState.scenicAreaId ?? routeScenicAreaId.value,
@@ -362,17 +362,18 @@ const handleConfirmScenicArea = async () => {
   if (!canBindDetectedScenic.value || bindLoading.value) return
   bindLoading.value = true
   try {
-    const sessionId = await bindSessionScenicAreaApi({
+    const bindResult = await bindSessionApi({
       userId: currentUserId.value,
-      scenicAreaId: chatState.detectedScenicAreaId,
-      scenicAreaSource: 'USER_CONFIRMED',
-      scenicAreaConfirmed: 1,
+      bindingType: 'scenic_area',
+      targetId: chatState.detectedScenicAreaId,
+      source: 'USER_CONFIRMED',
+      confirmed: 1,
       sessionType: 'SCENIC_SERVICE',
     })
-    chatState.sessionId = sessionId || chatState.sessionId
-    chatState.scenicAreaId = chatState.detectedScenicAreaId
-    chatState.scenicAreaConfirmed = 1
-    chatState.sessionType = 'SCENIC_SERVICE'
+    chatState.sessionId = bindResult?.sessionId || chatState.sessionId
+    chatState.scenicAreaId = bindResult?.targetId ?? chatState.detectedScenicAreaId
+    chatState.scenicAreaConfirmed = bindResult?.confirmed ?? 1
+    chatState.sessionType = bindResult?.sessionType || 'SCENIC_SERVICE'
     chatState.needScenicAreaConfirm = false
     addMessage('system', `已绑定景区：${chatState.detectedScenicAreaName || `景区 #${chatState.detectedScenicAreaId}`}`)
     ElMessage.success('景区已确认，后续会按景区服务模式继续对话。')

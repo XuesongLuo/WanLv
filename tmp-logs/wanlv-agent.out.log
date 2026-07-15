@@ -1,0 +1,8 @@
+INFO:     127.0.0.1:51315 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57364 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57451 - "POST /session/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57481 - "POST /session/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57483 - "GET /service/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57495 - "POST /session/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57503 - "POST /session/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57766 - "GET /service/capabilities HTTP/1.1" 200 OK

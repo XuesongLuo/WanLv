@@ -1,5 +1,6 @@
 import os
 import sys
+from threading import Lock
 from pathlib import Path
 
 if __package__ in (None, ""):
@@ -13,16 +14,15 @@ from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from model.factory import embeddings_mod
+from rag.knowledge_sources import get_knowledge_source_provider
 from utils.config_handler import chroma_conf
-from utils.file_handler import (
-    get_file_md5_hex,
-    listdir_with_allowed_type,
-    pdf_loader,
-    text_loader,
-)
 from utils.logger_handler import logger
 from utils.path_tool import get_abs_path
 from utils.vector_profile import build_vector_profile
+
+
+_vector_store_service: "VectorStoreService | None" = None
+_vector_store_service_lock = Lock()
 
 
 class VectorStoreService:
@@ -81,46 +81,44 @@ class VectorStoreService:
             with open(md5_store_path, "a", encoding="utf-8") as file_obj:
                 file_obj.write(md5_for_save + "\n")
 
-        def get_file_documents(file_path: str):
-            if file_path.endswith("txt"):
-                return text_loader(file_path)
-
-            if file_path.endswith("pdf"):
-                return pdf_loader(file_path)
-
-            return []
-
-        allowed_files_path: list[str] = listdir_with_allowed_type(
-            get_abs_path(chroma_conf["data_path"]),
-            tuple(chroma_conf["allow_knowledge_file_type"]),
-        )
-
-        for path in allowed_files_path:
-            md5_hex = get_file_md5_hex(path)
-
-            if check_md5_hex(md5_hex):
-                logger.info("[load knowledge] skip processed file: %s", path)
+        knowledge_source = get_knowledge_source_provider()
+        for source_document in knowledge_source.iter_documents():
+            if check_md5_hex(source_document.content_hash):
+                logger.info("[load knowledge] skip processed source: %s", source_document.source_id)
                 continue
 
             try:
-                documents: list[Document] = get_file_documents(path)
+                documents: list[Document] = source_document.documents
                 if not documents:
-                    logger.warning("[load knowledge] empty file content: %s", path)
+                    logger.warning("[load knowledge] empty source content: %s", source_document.source_id)
                     continue
 
                 spliter_document: list[Document] = self.spliter.split_documents(documents)
                 if not spliter_document:
-                    logger.warning("[load knowledge] no chunks after split: %s", path)
+                    logger.warning("[load knowledge] no chunks after split: %s", source_document.source_id)
                     continue
 
                 self.vector_store.add_documents(spliter_document)
-                save_md5_hex(md5_hex)
-                logger.info("[load knowledge] processed file: %s", path)
+                save_md5_hex(source_document.content_hash)
+                logger.info(
+                    "[load knowledge] processed source: provider=%s source=%s",
+                    knowledge_source.provider_name,
+                    source_document.source_id,
+                )
             except Exception as exc:
-                logger.error("[load knowledge] failed for %s: %s", path, str(exc), exc_info=True)
+                logger.error("[load knowledge] failed for %s: %s", source_document.source_id, str(exc), exc_info=True)
                 continue
 
 
+def get_vector_store_service() -> VectorStoreService:
+    global _vector_store_service
+    if _vector_store_service is None:
+        with _vector_store_service_lock:
+            if _vector_store_service is None:
+                _vector_store_service = VectorStoreService()
+    return _vector_store_service
+
+
 if __name__ == "__main__":
-    vs = VectorStoreService()
+    vs = get_vector_store_service()
     vs.load_document()

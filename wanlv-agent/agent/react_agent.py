@@ -1,19 +1,8 @@
 from langchain.agents import create_agent
 
-from agent.tools.agent_tools import get_current_datetime, rag_summarize
-from agent.tools.agentRoute_tools import generate_agent_route_geo
-from agent.tools.middleware import dynamic_prompt_switch, log_before_model, monitor_tool
-from agent.tools.spotReservation_tools import (
-    cancel_agent_reservation_order,
-    create_agent_reservation_order,
-    list_enabled_reservation_spots,
-    list_recent_reservation_orders,
-    match_reservation_slot,
-    recommend_reservation_slots,
-    search_reservation_spots,
-)
+from agent_service.core.memory import ChatHistoryManager
+from agent_service.core.tools import get_default_middleware, get_default_tools
 from model.factory import chat_mod
-from utils.chat_history import ChatHistoryManager
 from utils.runtime_context import reset_runtime_context, set_runtime_context
 
 
@@ -21,19 +10,8 @@ class ReactAgent:
     def __init__(self):
         self.agent = create_agent(
             model=chat_mod,
-            tools=[
-                rag_summarize,
-                get_current_datetime,
-                search_reservation_spots,
-                list_enabled_reservation_spots,
-                match_reservation_slot,
-                create_agent_reservation_order,
-                list_recent_reservation_orders,
-                recommend_reservation_slots,
-                cancel_agent_reservation_order,
-                generate_agent_route_geo,
-            ],
-            middleware=[monitor_tool, log_before_model, dynamic_prompt_switch],
+            tools=get_default_tools(),
+            middleware=get_default_middleware(),
         )
         self.history_manager = ChatHistoryManager()
 
@@ -74,6 +52,11 @@ class ReactAgent:
         context_note: str | None = None,
         *,
         user_id: int | None = None,
+        tenant_id: str | None = None,
+        app_code: str | None = None,
+        assistant_code: str | None = None,
+        channel: str | None = None,
+        end_user_id: str | None = None,
         report_date: str | None = None,
         scenic_area_id: int | None = None,
         scenic_area_name: str | None = None,
@@ -83,6 +66,9 @@ class ReactAgent:
         age: int | None = None,
         gender: str | None = None,
         message_type: str = "text",
+        context_json: dict | None = None,
+        metadata_json: dict | None = None,
+        runtime_context_payload: dict | None = None,
     ):
         # 获取格式化后的历史消息
         messages = self.history_manager.get_formatted_messages(session_id)
@@ -101,9 +87,18 @@ class ReactAgent:
         prompt_context = {
             "query": query,
             "context_note": context_note or "",
-            "scenic_area_id": scenic_area_id,
-            "scenic_area_name": scenic_area_name,
         }
+        if runtime_context_payload:
+            prompt_context.update(runtime_context_payload)
+        elif scenic_area_id is not None or scenic_area_name:
+            # Backward compatibility for old callers. New adapters should pass runtime_context_payload.
+            prompt_context.update(
+                {
+                    "scenic_area_id": scenic_area_id,
+                    "scenic_area_name": scenic_area_name,
+                    "retrieval_prefix": scenic_area_name,
+                }
+            )
 
         token = set_runtime_context(prompt_context)
         try:
@@ -118,6 +113,11 @@ class ReactAgent:
             query,
             answer,
             user_id=user_id,
+            tenant_id=tenant_id,
+            app_code=app_code,
+            assistant_code=assistant_code,
+            channel=channel,
+            end_user_id=end_user_id,
             report_date=report_date,
             scenic_area_id=scenic_area_id,
             session_type=session_type,
@@ -126,6 +126,8 @@ class ReactAgent:
             age=age,
             gender=gender,
             message_type=message_type,
+            context_json=context_json,
+            metadata_json=metadata_json,
         )
         return answer
 

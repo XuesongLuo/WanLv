@@ -42,5 +42,9 @@ wanlv:
     base-url: http://127.0.0.1:8000
     connect-timeout-ms: 600000
     read-timeout-ms: 600000
+    default-tenant-id: wanlv
+    default-app-code: wanlv-back
+    default-assistant-code: wanlv-travel-assistant
+    default-channel: backend
     daily-analysis-cron: "59 59 23 * * ?"
     daily-analysis-zone: Asia/Shanghai

@@ -5,9 +5,10 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
 from model.factory import chat_mod
+from agent_service.adapters.registry import get_adapter_attr
 from pojo.dto.agent_session_analysis_request_dto import AgentSessionAnalysisRequestDTO
 from pojo.vo.agent_session_analysis_vo import AgentSessionAnalysisVO
-from service.scenic_area_service import infer_scenic_name
+from utils.config_handler import get_agent_service_metadata
 from utils.logger_handler import logger
 from utils.prompt_loader import load_session_analysis_prompt
 
@@ -166,7 +167,7 @@ def build_session_analysis_input(
             "bound_scenic_area_id": request.scenic_area_id,
         },
         "deterministic_signals": {
-            "inferred_scenic_name": infer_scenic_name(combined_user_text),
+            "inferred_scenic_name": infer_analysis_subject_name(combined_user_text),
             "rule_focus_topics": fallback_analysis.focus_topics,
             "rule_interest_tags": fallback_analysis.interest_tags,
             "rule_service_suggestions": fallback_analysis.service_suggestions,
@@ -323,7 +324,7 @@ def build_summary(
     if request.scenic_area_id is not None:
         scenic_text = f"已绑定景区ID={request.scenic_area_id}"
     else:
-        inferred_name = infer_scenic_name("\n".join(user_messages))
+        inferred_name = infer_analysis_subject_name("\n".join(user_messages))
         if inferred_name:
             scenic_text = f"疑似关注景区为{inferred_name}"
 
@@ -390,7 +391,7 @@ def extract_interest_tags(
     else:
         tags.append("综合咨询")
 
-    scenic_name = infer_scenic_name(combined_text)
+    scenic_name = infer_analysis_subject_name(combined_text)
     if scenic_name:
         tags.append(scenic_name)
 
@@ -449,7 +450,7 @@ def build_knowledge_gap_points(
     gaps = []
     combined_text = "\n".join(user_messages)
 
-    if request.scenic_area_id is None and not infer_scenic_name(combined_text):
+    if request.scenic_area_id is None and not infer_analysis_subject_name(combined_text):
         gaps.append("尚未确认具体景区，当前只能按综合咨询场景提供建议。")
     if TOPIC_ROUTE in focus_topics and not any(
         keyword in combined_text
@@ -469,3 +470,11 @@ def build_knowledge_gap_points(
         gaps.append("当前消息已覆盖基础咨询信息，后续可结合更具体场景继续补充。")
 
     return gaps[:4]
+
+
+def infer_analysis_subject_name(text: str) -> str | None:
+    adapter_code = get_agent_service_metadata().get("adapter_code")
+    infer_subject = get_adapter_attr(adapter_code, "capabilities", "infer_analysis_subject_name")
+    if callable(infer_subject):
+        return infer_subject(text)
+    return None

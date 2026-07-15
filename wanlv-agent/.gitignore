@@ -4,7 +4,9 @@ __pycache__/
 logs/
 chroma_db/
 chroma_db_local_hf/
+cache/
 models/
 tmp_chroma_smoketest/
 tmp_sqlite_smoketest.db
 tmp_sqlite_smoketest.db-journal
+.env

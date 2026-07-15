@@ -1028,6 +1028,18 @@ watch(
   },
 )
 
+watch(
+  () => activeTab.value,
+  (tabName) => {
+    if (canReserve.value && tabName === 'my-orders' && !loading.myOrders) {
+      fetchMyOrders()
+    }
+    if (canManage.value && tabName === 'orders' && !loading.adminOrders) {
+      fetchAdminOrders()
+    }
+  },
+)
+
 onMounted(async () => {
   resetOrderForm()
   await Promise.all([
@@ -1035,10 +1047,8 @@ onMounted(async () => {
     canReserve.value ? fetchCurrentNormalUserDetail() : fetchRules(),
     canReserve.value ? fetchEnabledSpots() : Promise.resolve(),
   ])
-  if (canReserve.value) fetchMyOrders()
   if (canManage.value) {
     fetchAdminSlots()
-    fetchAdminOrders()
   }
 })
 </script>

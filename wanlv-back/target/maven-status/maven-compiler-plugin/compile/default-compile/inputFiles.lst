@@ -33,6 +33,7 @@ D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\poj
 D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\pojo\dto\AdminLoginDTO.java
 D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\pojo\dto\AdminUserUpdateDTO.java
 D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\pojo\dto\AgentChatRequestDTO.java
+D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\pojo\dto\AgentRequestContextDTO.java
 D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\pojo\dto\AgentReservationOrderDTO.java
 D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\pojo\dto\AgentRouteGeoGenerateDTO.java
 D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\pojo\dto\AgentSessionAnalysisRequestDTO.java
@@ -137,6 +138,7 @@ D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\ser
 D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\task\SessionAnalysisScheduleTask.java
 D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\task\SpotReservationExpireScheduleTask.java
 D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\utils\AgentChatHttpUtil.java
+D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\utils\AgentRequestContextResolver.java
 D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\utils\AuthUtil.java
 D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\utils\IdentityUtil.java
 D:\CoWorkProjects\WanLvSystem\wanlv-back\src\main\java\com\example\wanlvback\utils\JwtUtil.java

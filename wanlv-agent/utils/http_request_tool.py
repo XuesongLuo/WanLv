@@ -38,16 +38,19 @@ def request_json(
         path: str,
         params: dict[str, Any] | None = None,
         json_body: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
         timeout: int | float = 10,
 ) -> dict[str, Any]:
     """
     发送 JSON HTTP 请求并返回后端 JSON 响应。
     """
     url = _build_url(base_url, path, params)
-    headers = {
+    request_headers = {
         "Accept": "application/json",
         "Content-Type": "application/json; charset=utf-8",
     }
+    if headers:
+        request_headers.update(headers)
     logger.info(f"[http request] {method.upper()} {url}")
 
     try:
@@ -57,7 +60,7 @@ def request_json(
             url=_build_url(base_url, path),
             params=_clean_params(params),
             json=json_body,
-            headers=headers,
+            headers=request_headers,
             timeout=timeout,
         )
         response.raise_for_status()

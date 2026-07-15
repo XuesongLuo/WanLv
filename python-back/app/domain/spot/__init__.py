@@ -1,0 +1,2 @@
+"""Scenic spot domain."""
+

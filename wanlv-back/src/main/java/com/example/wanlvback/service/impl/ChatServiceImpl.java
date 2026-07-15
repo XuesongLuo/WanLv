@@ -18,12 +18,15 @@ import com.example.wanlvback.utils.AgentChatHttpUtil;
 import com.example.wanlvback.utils.AuthUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 
 @Service
@@ -43,6 +46,18 @@ public class ChatServiceImpl implements ChatService {
     @Autowired
     private AgentChatHttpUtil agentChatHttpUtil;
 
+    @Value("${wanlv.agent.default-tenant-id:wanlv}")
+    private String defaultTenantId;
+
+    @Value("${wanlv.agent.default-app-code:wanlv-back}")
+    private String defaultAppCode;
+
+    @Value("${wanlv.agent.default-assistant-code:wanlv-travel-assistant}")
+    private String defaultAssistantCode;
+
+    @Value("${wanlv.agent.default-channel:backend}")
+    private String defaultChannel;
+
     @Override
     public ChatAnswerVO ask(ChatAskDTO chatAskDTO) {
         validateChatAskDTO(chatAskDTO);
@@ -61,13 +76,26 @@ public class ChatServiceImpl implements ChatService {
                 scenicAreaName,
                 normalUser,
                 chatAskDTO,
-                askContent
+                askContent,
+                resolveTenantId(chatAskDTO),
+                resolveAppCode(chatAskDTO),
+                resolveAssistantCode(chatAskDTO),
+                resolveChannel(chatAskDTO),
+                resolveEndUserId(chatAskDTO),
+                buildContextJson(chatAskDTO, scenicAreaName),
+                buildMetadataJson(chatAskDTO)
         );
+        String resolvedSessionCode = resolveSessionCode(agentResponse, sessionCode);
 
         return ChatAnswerVO.builder()
                 .answer(agentResponse.getResponse())
-                .sessionId(null)
-                .sessionCode(sessionCode)
+                .sessionId(resolvedSessionCode)
+                .sessionCode(resolvedSessionCode)
+                .tenantId(defaultIfBlank(agentResponse.getTenantId(), resolveTenantId(chatAskDTO)))
+                .appCode(defaultIfBlank(agentResponse.getAppCode(), resolveAppCode(chatAskDTO)))
+                .assistantCode(defaultIfBlank(agentResponse.getAssistantCode(), resolveAssistantCode(chatAskDTO)))
+                .channel(defaultIfBlank(agentResponse.getChannel(), resolveChannel(chatAskDTO)))
+                .endUserId(defaultIfBlank(agentResponse.getEndUserId(), resolveEndUserId(chatAskDTO)))
                 .reportDate(reportDate)
                 .sessionType(defaultIfBlank(agentResponse.getSessionTypeSuggestion(), resolveSessionType(chatAskDTO)))
                 .scenicAreaId(chatAskDTO.getScenicAreaId())
@@ -171,8 +199,78 @@ public class ChatServiceImpl implements ChatService {
         return "session_" + reportDate.format(SESSION_CODE_DATE_FORMATTER) + "_" + userId;
     }
 
+    private String resolveTenantId(ChatAskDTO chatAskDTO) {
+        return defaultIfBlank(chatAskDTO == null ? null : chatAskDTO.getTenantId(), defaultTenantId);
+    }
+
+    private String resolveAppCode(ChatAskDTO chatAskDTO) {
+        return defaultIfBlank(chatAskDTO == null ? null : chatAskDTO.getAppCode(), defaultAppCode);
+    }
+
+    private String resolveAssistantCode(ChatAskDTO chatAskDTO) {
+        return defaultIfBlank(chatAskDTO == null ? null : chatAskDTO.getAssistantCode(), defaultAssistantCode);
+    }
+
+    private String resolveChannel(ChatAskDTO chatAskDTO) {
+        return defaultIfBlank(chatAskDTO == null ? null : chatAskDTO.getChannel(), defaultChannel);
+    }
+
+    private String resolveEndUserId(ChatAskDTO chatAskDTO) {
+        String endUserId = chatAskDTO == null ? null : chatAskDTO.getEndUserId();
+        if (StringUtils.hasText(endUserId)) {
+            return endUserId.trim();
+        }
+        Long userId = chatAskDTO == null ? null : chatAskDTO.getUserId();
+        return userId == null ? null : String.valueOf(userId);
+    }
+
+    private Map<String, Object> buildContextJson(ChatAskDTO chatAskDTO, String scenicAreaName) {
+        Map<String, Object> contextJson = new LinkedHashMap<>();
+        if (chatAskDTO != null && chatAskDTO.getContextJson() != null) {
+            contextJson.putAll(chatAskDTO.getContextJson());
+        }
+        putIfAbsent(contextJson, "sourceType", normalizeBlank(chatAskDTO == null ? null : chatAskDTO.getSourceType()));
+        putIfAbsent(contextJson, "sourceId", normalizeBlank(chatAskDTO == null ? null : chatAskDTO.getSourceId()));
+        putIfAbsent(contextJson, "scenicAreaSource", normalizeBlank(chatAskDTO == null ? null : chatAskDTO.getScenicAreaSource()));
+        putIfAbsent(contextJson, "scenicAreaConfirmed", chatAskDTO == null ? null : chatAskDTO.getScenicAreaConfirmed());
+        putIfAbsent(contextJson, "scenicAreaName", scenicAreaName);
+        return contextJson.isEmpty() ? null : contextJson;
+    }
+
+    private Map<String, Object> buildMetadataJson(ChatAskDTO chatAskDTO) {
+        Map<String, Object> metadataJson = new LinkedHashMap<>();
+        if (chatAskDTO != null && chatAskDTO.getMetadataJson() != null) {
+            metadataJson.putAll(chatAskDTO.getMetadataJson());
+        }
+        putIfAbsent(metadataJson, "clientMessageType", defaultMessageType(chatAskDTO == null ? null : chatAskDTO.getMessageType()));
+        putIfAbsent(metadataJson, "backendSource", "wanlv-back");
+        return metadataJson.isEmpty() ? null : metadataJson;
+    }
+
+    private String resolveSessionCode(AgentChatResponseVO agentResponse, String fallbackSessionCode) {
+        if (agentResponse == null) {
+            return fallbackSessionCode;
+        }
+        String resolved = defaultIfBlank(agentResponse.getSessionId(), agentResponse.getSessionCode());
+        return defaultIfBlank(resolved, fallbackSessionCode);
+    }
+
     private LocalDate resolveReportDate(LocalDate reportDate) {
         return reportDate != null ? reportDate : LocalDate.now();
+    }
+
+    private String defaultMessageType(String messageType) {
+        return StringUtils.hasText(messageType) ? messageType.trim() : "text";
+    }
+
+    private String normalizeBlank(String value) {
+        return StringUtils.hasText(value) ? value.trim() : null;
+    }
+
+    private void putIfAbsent(Map<String, Object> target, String key, Object value) {
+        if (!target.containsKey(key) && value != null) {
+            target.put(key, value);
+        }
     }
 
     private String defaultIfBlank(String value, String defaultValue) {

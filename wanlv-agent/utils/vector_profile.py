@@ -23,7 +23,11 @@ def build_vector_profile() -> dict[str, str | int | None]:
     model_name = rag_conf.get("embedding_model_name", "unknown")
     dimension = get_active_embedding_dimension()
     base_collection_name = chroma_conf["collection_name"]
-    base_md5_store = chroma_conf["md5_hex_store"]
+    base_md5_store = os.getenv("WANLV_CHROMA_MD5_STORE", chroma_conf["md5_hex_store"])
+    persist_directory = os.getenv(
+        "WANLV_CHROMA_PERSIST_DIRECTORY",
+        chroma_conf["persist_directory"],
+    )
 
     # Preserve the existing 2560-dimension collection when switching back.
     if provider == "openai_compatible" and dimension == 2560:
@@ -42,6 +46,6 @@ def build_vector_profile() -> dict[str, str | int | None]:
         "dimension": dimension,
         "profile_key": profile_key,
         "collection_name": collection_name,
-        "persist_directory": chroma_conf["persist_directory"],
+        "persist_directory": persist_directory,
         "md5_store": md5_store,
     }

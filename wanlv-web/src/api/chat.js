@@ -2,7 +2,9 @@ import axios from 'axios'
 import request from '@/utils/request'
 
 const DIGITAL_HUMAN_API_URL =
-  import.meta.env.VITE_DIGITAL_HUMAN_API_URL || 'http://localhost:8010'
+  import.meta.env.VITE_DIGITAL_HUMAN_SERVICE_API_URL ||
+  import.meta.env.VITE_DIGITAL_HUMAN_API_URL ||
+  'http://localhost:8010'
 
 const digitalHumanPost = (path, data, apiUrl) => {
   const baseUrl = String(apiUrl || DIGITAL_HUMAN_API_URL).replace(/\/$/, '')
@@ -13,13 +15,24 @@ export const agentChatApi = (data) => request.post('/agent/chat', data)
 
 export const analyzeSessionApi = (data) => request.post('/agent/session-analysis', data)
 
+export const querySessionAnalysisApi = (data) =>
+  request.post('/agent/session-analysis/query', data)
+
+export const pageSessionAnalysisReportsApi = (params) =>
+  request.get('/agent/session-analysis/reports', { params })
+
+export const getSessionAnalysisReportApi = (id) =>
+  request.get(`/agent/session-analysis/reports/${id}`)
+
+export const getSessionAnalysisStatsApi = (params) =>
+  request.get('/agent/session-analysis/stats', { params })
+
 export const analyzeDailySessionsApi = (data) =>
   request.post('/agent/session-analysis/daily', data)
 
-export const bindSessionScenicAreaApi = (data) =>
-  request.post('/agent/session/scenic-area/bind', data)
+export const bindSessionApi = (data) =>
+  request.post('/agent/session/bind', data)
 
-// 保留旧方法名，避免仓库里未切换的新旧页面同时存在时直接报错。
 export const fetchChat = async (data) => {
   const result = await agentChatApi(data)
 

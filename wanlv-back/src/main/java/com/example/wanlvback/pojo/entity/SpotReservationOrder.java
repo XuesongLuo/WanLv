@@ -35,6 +35,12 @@ public class SpotReservationOrder implements Serializable {
     private String status;
     private String sourceType;
     private String agentSessionCode;
+    private String tenantId;
+    private String appCode;
+    private String assistantCode;
+    private String channel;
+    private String endUserId;
+    private String requestContextJson;
     private String clientRequestId;
     private String remark;
     private String cancelReason;

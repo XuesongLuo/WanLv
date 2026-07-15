@@ -109,10 +109,9 @@ pnpm preview
 根目录 `.env` 用于配置后端接口、数字人服务和地图服务地址。常用变量如下：
 
 ```env
-VITE_API_BASE_URL=http://127.0.0.1:8080
-VITE_DIGITAL_HUMAN_API_URL=http://127.0.0.1:8010
-VITE_DIGITAL_HUMAN_GUIDE_API_URL=
-VITE_DIGITAL_HUMAN_SERVICE_API_URL=
+VITE_API_BASE_URL=http://127.0.0.1:8081/api/v1
+VITE_DIGITAL_HUMAN_GUIDE_API_URL=http://127.0.0.1:8011
+VITE_DIGITAL_HUMAN_SERVICE_API_URL=http://127.0.0.1:8010
 VITE_MAP_STYLE_URL=
 VITE_MAP_VECTOR_SOURCE_URL=http://127.0.0.1:3000/china
 VITE_MAP_RASTER_TILE_URL=
@@ -122,7 +121,6 @@ VITE_MAP_TILE_ATTRIBUTION=Local Martin tiles
 变量说明：
 
 - `VITE_API_BASE_URL`：后端 API 服务地址。开发环境下前端访问 `/api`，再由 Vite proxy 转发到该地址。
-- `VITE_DIGITAL_HUMAN_API_URL`：数字人服务默认地址。
 - `VITE_DIGITAL_HUMAN_GUIDE_API_URL`：导览数字人服务地址；未配置时可回退到默认数字人服务。
 - `VITE_DIGITAL_HUMAN_SERVICE_API_URL`：通用数字人服务地址；未配置时可回退到默认数字人服务。
 - `VITE_MAP_STYLE_URL`：MapLibre `style.json` 地址；配置后优先使用远程样式。

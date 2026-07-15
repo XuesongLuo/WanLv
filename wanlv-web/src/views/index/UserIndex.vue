@@ -352,7 +352,11 @@ watch(activeCategory, () => {
 
                   <div class="relative flex h-full flex-col justify-between p-5 md:p-7">
                     <div class="flex items-start justify-between gap-3">
-                      <n-tag round :bordered="false" color="transparent" text-color="#ffffff">
+                      <n-tag
+                        round
+                        :bordered="false"
+                        :color="{ color: 'transparent', textColor: '#ffffff', borderColor: 'transparent' }"
+                      >
                         {{ getScenicLevel(item) }}
                       </n-tag>
                       <span

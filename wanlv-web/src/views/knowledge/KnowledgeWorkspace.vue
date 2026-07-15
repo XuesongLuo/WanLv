@@ -42,7 +42,7 @@ function formatFileSize(size) {
 
 function isAllowedFile(file) {
   const suffix = String(file.name || '').split('.').pop()?.toLowerCase()
-  return ['txt', 'pdf'].includes(suffix)
+  return ['txt', 'md'].includes(suffix)
 }
 
 function handleFileChange(file, fileList) {
@@ -50,7 +50,7 @@ function handleFileChange(file, fileList) {
   selectedFiles.value = validFiles
 
   if (file?.raw && !isAllowedFile(file.raw)) {
-    ElMessage.warning('前端仅提示 txt、pdf，最终允许类型以后端和 Agent 返回为准')
+    ElMessage.warning('当前 python-back 知识文档管理支持 txt、md 文本文件')
   }
 }
 
@@ -82,7 +82,7 @@ async function handleUpload() {
   loading.upload = true
   uploadResult.value = null
   try {
-    const result = await uploadKnowledgeFilesApi(selectedFiles.value, selectedScenicAreaId.value)
+    const result = await uploadKnowledgeFilesApi(selectedFiles.value)
     uploadResult.value = {
       saved_files: [],
       rejected_files: [],
@@ -132,7 +132,7 @@ onMounted(() => {
           <p class="knowledge-eyebrow">Knowledge Base</p>
           <h3>知识库文档上传</h3>
         </div>
-        <el-tag effect="plain" type="success">支持 txt / pdf</el-tag>
+        <el-tag effect="plain" type="success">支持 txt / md</el-tag>
       </div>
 
       <el-form label-position="top" class="knowledge-form">
@@ -157,7 +157,7 @@ onMounted(() => {
             drag
             multiple
             action="#"
-            accept=".txt,.pdf"
+            accept=".txt,.md"
             :auto-upload="false"
             :disabled="!canOperate || loading.upload"
             :on-change="handleFileChange"
@@ -166,7 +166,7 @@ onMounted(() => {
             <el-icon class="knowledge-upload__icon"><UploadFilled /></el-icon>
             <div class="el-upload__text">拖拽文件到此处，或点击选择文件</div>
             <template #tip>
-              <div class="knowledge-upload__tip">多文件上传使用同一个 files 字段，实际允许类型以后端配置为准。</div>
+              <div class="knowledge-upload__tip">前端会读取文本内容并保存到 python-back 知识文档目录。</div>
             </template>
           </el-upload>
         </el-form-item>
@@ -217,7 +217,7 @@ onMounted(() => {
       </div>
 
       <p class="knowledge-copy">
-        上传完成后触发训练，后端会调用 Agent 处理知识库目录并写入向量库；训练期间请避免重复点击。
+        保存完成后触发训练，python-back 会调用 Agent 拉取知识文档并写入向量库；训练期间请避免重复点击。
       </p>
 
       <div class="knowledge-actions">

@@ -1,5 +1,6 @@
 package com.example.wanlvback.service.impl;
 
+import com.alibaba.fastjson.JSON;
 import com.example.wanlvback.exception.BaseException;
 import com.example.wanlvback.mapper.ScenicAreaMapper;
 import com.example.wanlvback.mapper.ScenicSpotMapper;
@@ -8,6 +9,7 @@ import com.example.wanlvback.mapper.SpotReservationRuleMapper;
 import com.example.wanlvback.mapper.SpotReservationSlotMapper;
 import com.example.wanlvback.mapper.SpotReservationVisitorMapper;
 import com.example.wanlvback.mapper.SysNormalUserMapper;
+import com.example.wanlvback.pojo.dto.AgentRequestContextDTO;
 import com.example.wanlvback.pojo.dto.AgentReservationOrderDTO;
 import com.example.wanlvback.pojo.dto.ReservationVisitorDTO;
 import com.example.wanlvback.pojo.dto.SpotReservationCancelDTO;
@@ -40,6 +42,7 @@ import com.example.wanlvback.pojo.vo.SpotReservationSlotVO;
 import com.example.wanlvback.pojo.vo.SpotReservationSlotsQueryVO;
 import com.example.wanlvback.result.PageResult;
 import com.example.wanlvback.service.SpotReservationService;
+import com.example.wanlvback.utils.AgentRequestContextResolver;
 import com.example.wanlvback.utils.IdentityUtil;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
@@ -109,6 +112,9 @@ public class SpotReservationServiceImpl implements SpotReservationService {
 
     @Autowired
     private SysNormalUserMapper sysNormalUserMapper;
+
+    @Autowired
+    private AgentRequestContextResolver agentRequestContextResolver;
 
 
     @Override
@@ -324,7 +330,10 @@ public class SpotReservationServiceImpl implements SpotReservationService {
 
     @Override
     public List<ReservationEnabledSpotVO> listReservationEnabledSpots(Long scenicAreaId, String keyword) {
-        return scenicSpotMapper.listReservationEnabled(scenicAreaId, keyword).stream().map(spot -> ReservationEnabledSpotVO.builder().spotId(spot.getId()).scenicAreaId(spot.getScenicAreaId()).spotName(spot.getSpotName()).shortIntro(spot.getShortIntro()).reservationEnabled(spot.getReservationEnabled()).reservationNotice(spot.getReservationNotice()).advanceReservationDays(spot.getAdvanceReservationDays()).minAdvanceMinutes(spot.getMinAdvanceMinutes()).build()).collect(Collectors.toList());
+        Long effectiveScenicAreaId = resolveAgentScenicAreaIdOrDefault(scenicAreaId);
+        AgentRequestContextDTO context = agentRequestContextResolver.resolveCurrentRequest();
+        log.info("reservation enabled spots resolved scenicAreaId={}, keyword={}, {}", effectiveScenicAreaId, keyword, agentRequestContextResolver.summarize(context));
+        return scenicSpotMapper.listReservationEnabled(effectiveScenicAreaId, keyword).stream().map(spot -> ReservationEnabledSpotVO.builder().spotId(spot.getId()).scenicAreaId(spot.getScenicAreaId()).spotName(spot.getSpotName()).shortIntro(spot.getShortIntro()).reservationEnabled(spot.getReservationEnabled()).reservationNotice(spot.getReservationNotice()).advanceReservationDays(spot.getAdvanceReservationDays()).minAdvanceMinutes(spot.getMinAdvanceMinutes()).build()).collect(Collectors.toList());
     }
 
     @Override
@@ -366,7 +375,36 @@ public class SpotReservationServiceImpl implements SpotReservationService {
         }
 
         LocalDateTime now = LocalDateTime.now();
-        SpotReservationOrder order = SpotReservationOrder.builder().reservationNo(generateReservationNo()).userId(user.getId()).scenicAreaId(slot.getScenicAreaId()).spotId(slot.getSpotId()).slotId(slot.getId()).visitDate(slot.getVisitDate()).startTime(slot.getStartTime()).endTime(slot.getEndTime()).visitorCount(actualVisitorCount).contactName(dto.getContactName()).contactPhone(dto.getContactPhone()).status(STATUS_CONFIRMED).sourceType(normalizeSourceType(dto.getSourceType())).agentSessionCode(dto.getAgentSessionCode()).clientRequestId(normalizeBlank(dto.getClientRequestId())).remark(dto.getRemark()).createTime(now).updateTime(now).build();
+        String sourceType = normalizeSourceType(dto.getSourceType());
+        AgentRequestContextDTO context = SOURCE_AGENT.equals(sourceType)
+                ? agentRequestContextResolver.resolveCurrentRequest()
+                : AgentRequestContextDTO.builder().build();
+        SpotReservationOrder order = SpotReservationOrder.builder()
+                .reservationNo(generateReservationNo())
+                .userId(user.getId())
+                .scenicAreaId(slot.getScenicAreaId())
+                .spotId(slot.getSpotId())
+                .slotId(slot.getId())
+                .visitDate(slot.getVisitDate())
+                .startTime(slot.getStartTime())
+                .endTime(slot.getEndTime())
+                .visitorCount(actualVisitorCount)
+                .contactName(dto.getContactName())
+                .contactPhone(dto.getContactPhone())
+                .status(STATUS_CONFIRMED)
+                .sourceType(sourceType)
+                .agentSessionCode(normalizeBlank(dto.getAgentSessionCode()))
+                .tenantId(normalizeBlank(context.getTenantId()))
+                .appCode(normalizeBlank(context.getAppCode()))
+                .assistantCode(normalizeBlank(context.getAssistantCode()))
+                .channel(normalizeBlank(context.getChannel()))
+                .endUserId(normalizeBlank(context.getEndUserId()))
+                .requestContextJson(buildAgentRequestContextJson(context))
+                .clientRequestId(normalizeBlank(dto.getClientRequestId()))
+                .remark(dto.getRemark())
+                .createTime(now)
+                .updateTime(now)
+                .build();
         orderMapper.insert(order);
         fillVisitorOrderInfo(visitors, order, now);
         visitorMapper.batchInsert(visitors);
@@ -375,11 +413,12 @@ public class SpotReservationServiceImpl implements SpotReservationService {
 
     @Override
     public PageResult pageMyOrders(Integer pageNum, Integer pageSize, Long userId, String status) {
-        if (userId == null) {
+        Long effectiveUserId = resolveAgentUserIdOrDefault(userId);
+        if (effectiveUserId == null) {
             throw new BaseException("用户ID不能为空");
         }
         PageHelper.startPage(normalizePageNum(pageNum), normalizePageSize(pageSize));
-        Page<SpotReservationOrder> page = orderMapper.pageQuery(null, null, userId, null, normalizeBlank(status), null, null);
+        Page<SpotReservationOrder> page = orderMapper.pageQuery(null, null, effectiveUserId, null, normalizeBlank(status), null, null);
         return new PageResult(page.getTotal(), page.getResult().stream().map(this::buildOrderVO).collect(Collectors.toList()));
     }
 
@@ -413,7 +452,10 @@ public class SpotReservationServiceImpl implements SpotReservationService {
         if (!StringUtils.hasText(keyword)) {
             throw new BaseException("景点名称关键词不能为空");
         }
-        return scenicSpotMapper.listReservationEnabled(scenicAreaId, keyword.trim()).stream().map(spot -> {
+        Long effectiveScenicAreaId = resolveAgentScenicAreaIdOrDefault(scenicAreaId);
+        AgentRequestContextDTO context = agentRequestContextResolver.resolveCurrentRequest();
+        log.info("reservation spot search resolved scenicAreaId={}, keyword={}, {}", effectiveScenicAreaId, keyword, agentRequestContextResolver.summarize(context));
+        return scenicSpotMapper.listReservationEnabled(effectiveScenicAreaId, keyword.trim()).stream().map(spot -> {
             ScenicArea area = scenicAreaMapper.getById(spot.getScenicAreaId());
             return AgentReservationSpotVO.builder()
                     .spotId(spot.getId())
@@ -491,6 +533,19 @@ public class SpotReservationServiceImpl implements SpotReservationService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public AgentReservationOrderResultVO createAgentReservationOrder(AgentReservationOrderDTO dto) {
+        AgentRequestContextDTO context = agentRequestContextResolver.resolveCurrentRequest();
+        if (dto != null && dto.getUserId() == null) {
+            dto.setUserId(context.getUserId());
+        }
+        if (dto != null && !StringUtils.hasText(dto.getAgentSessionCode())) {
+            dto.setAgentSessionCode(context.getSessionCode());
+        }
+        log.info("agent reservation order resolved userId={}, slotId={}, agentSessionCode={}, clientRequestId={}, {}",
+                dto == null ? null : dto.getUserId(),
+                dto == null ? null : dto.getSlotId(),
+                dto == null ? null : dto.getAgentSessionCode(),
+                dto == null ? null : dto.getClientRequestId(),
+                agentRequestContextResolver.summarize(context));
         SpotReservationCreateDTO createDTO = new SpotReservationCreateDTO();
         if (dto != null) {
             BeanUtils.copyProperties(dto, createDTO);
@@ -520,11 +575,14 @@ public class SpotReservationServiceImpl implements SpotReservationService {
 
     @Override
     public List<SpotReservationOrderVO> listAgentRecentOrders(Long userId, String status, Integer limit) {
-        if (userId == null) {
+        Long effectiveUserId = resolveAgentUserIdOrDefault(userId);
+        if (effectiveUserId == null) {
             throw new BaseException("用户ID不能为空");
         }
         PageHelper.startPage(1, normalizeAgentLimit(limit, 5));
-        Page<SpotReservationOrder> page = orderMapper.pageQuery(null, null, userId, null, normalizeBlank(status), null, null);
+        AgentRequestContextDTO context = agentRequestContextResolver.resolveCurrentRequest();
+        log.info("agent recent orders resolved userId={}, status={}, limit={}, {}", effectiveUserId, status, limit, agentRequestContextResolver.summarize(context));
+        Page<SpotReservationOrder> page = orderMapper.pageQuery(null, null, effectiveUserId, null, normalizeBlank(status), null, null);
         return page.getResult().stream().map(this::buildOrderVO).collect(Collectors.toList());
     }
 
@@ -1166,7 +1224,7 @@ public class SpotReservationServiceImpl implements SpotReservationService {
                         .status(visitor.getStatus())
                         .build())
                 .collect(Collectors.toList());
-        return SpotReservationOrderVO.builder().id(order.getId()).reservationNo(order.getReservationNo()).userId(order.getUserId()).nickname(user == null ? null : user.getNickname()).scenicAreaId(order.getScenicAreaId()).scenicName(area == null ? null : area.getScenicName()).spotId(order.getSpotId()).spotName(spot == null ? null : spot.getSpotName()).slotId(order.getSlotId()).visitDate(order.getVisitDate()).startTime(order.getStartTime()).endTime(order.getEndTime()).visitorCount(order.getVisitorCount()).visitors(visitors).contactName(order.getContactName()).contactPhone(order.getContactPhone()).status(order.getStatus()).sourceType(order.getSourceType()).agentSessionCode(order.getAgentSessionCode()).clientRequestId(order.getClientRequestId()).remark(order.getRemark()).cancelReason(order.getCancelReason()).cancelTime(order.getCancelTime()).createTime(order.getCreateTime()).updateTime(order.getUpdateTime()).build();
+        return SpotReservationOrderVO.builder().id(order.getId()).reservationNo(order.getReservationNo()).userId(order.getUserId()).nickname(user == null ? null : user.getNickname()).scenicAreaId(order.getScenicAreaId()).scenicName(area == null ? null : area.getScenicName()).spotId(order.getSpotId()).spotName(spot == null ? null : spot.getSpotName()).slotId(order.getSlotId()).visitDate(order.getVisitDate()).startTime(order.getStartTime()).endTime(order.getEndTime()).visitorCount(order.getVisitorCount()).visitors(visitors).contactName(order.getContactName()).contactPhone(order.getContactPhone()).status(order.getStatus()).sourceType(order.getSourceType()).agentSessionCode(order.getAgentSessionCode()).tenantId(order.getTenantId()).appCode(order.getAppCode()).assistantCode(order.getAssistantCode()).channel(order.getChannel()).endUserId(order.getEndUserId()).requestContextJson(order.getRequestContextJson()).clientRequestId(order.getClientRequestId()).remark(order.getRemark()).cancelReason(order.getCancelReason()).cancelTime(order.getCancelTime()).createTime(order.getCreateTime()).updateTime(order.getUpdateTime()).build();
     }
 
     private String buildSlotMatchReply(String spotName, SpotReservationSlotVO slot, int visitorCount, boolean exactMatch, LocalTime targetTime) {
@@ -1299,6 +1357,41 @@ public class SpotReservationServiceImpl implements SpotReservationService {
             throw new BaseException("预约来源不支持");
         }
         return normalized;
+    }
+
+    private String buildAgentRequestContextJson(AgentRequestContextDTO context) {
+        if (context == null) {
+            return null;
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("serviceName", normalizeBlank(context.getServiceName()));
+        payload.put("protocolVersion", normalizeBlank(context.getProtocolVersion()));
+        payload.put("adapterCode", normalizeBlank(context.getAdapterCode()));
+        payload.put("sessionCode", normalizeBlank(context.getSessionCode()));
+        payload.put("tenantId", normalizeBlank(context.getTenantId()));
+        payload.put("appCode", normalizeBlank(context.getAppCode()));
+        payload.put("assistantCode", normalizeBlank(context.getAssistantCode()));
+        payload.put("channel", normalizeBlank(context.getChannel()));
+        payload.put("endUserId", normalizeBlank(context.getEndUserId()));
+        payload.put("userId", context.getUserId());
+        payload.put("scenicAreaId", context.getScenicAreaId());
+        payload.put("toolOperation", normalizeBlank(context.getToolOperation()));
+        payload.values().removeIf(value -> value == null || "".equals(value));
+        return payload.isEmpty() ? null : JSON.toJSONString(payload);
+    }
+
+    private Long resolveAgentUserIdOrDefault(Long userId) {
+        if (userId != null) {
+            return userId;
+        }
+        return agentRequestContextResolver.resolveCurrentRequest().getUserId();
+    }
+
+    private Long resolveAgentScenicAreaIdOrDefault(Long scenicAreaId) {
+        if (scenicAreaId != null) {
+            return scenicAreaId;
+        }
+        return agentRequestContextResolver.resolveCurrentRequest().getScenicAreaId();
     }
 
     private String normalizeBlank(String value) {

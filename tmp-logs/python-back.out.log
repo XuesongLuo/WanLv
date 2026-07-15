@@ -1,0 +1,12 @@
+INFO:     127.0.0.1:51312 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57363 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57425 - "GET /api/v1/map/scenic-areas/page?pageNum=1&pageSize=200&status=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57450 - "POST /api/v1/agent/session/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57493 - "POST /api/v1/agent/session/scenic-area/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57497 - "POST /api/v1/agent/session/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57510 - "OPTIONS /api/v1/agent/session/bind HTTP/1.1" 405 Method Not Allowed
+INFO:     127.0.0.1:57527 - "GET /api/v1/reservation/agent/slots/recommend?spotId=17&startDate=2026-07-13&days=3&visitorCount=1&limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57528 - "GET /api/v1/reservation/agent/spots/search?keyword=%E4%B9%9D%E9%BE%99 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57532 - "GET /api/v1/knowledge/documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57531 - "POST /api/v1/map/agent/routes/geo/generate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60558 - "GET /api/v1/map/scenic-areas/page?pageNum=1&pageSize=200&status=1 HTTP/1.1" 200 OK

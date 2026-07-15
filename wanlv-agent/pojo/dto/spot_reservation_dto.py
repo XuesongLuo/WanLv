@@ -1,42 +1,30 @@
-import uuid
 from typing import Any
 from typing import ClassVar
 
+from agent_service.adapters.wanlv.manifests.tool_manifest import (
+    CANCEL_AGENT_RESERVATION_ORDER,
+    CREATE_AGENT_RESERVATION_ORDER,
+    LIST_ENABLED_RESERVATION_SPOTS,
+    LIST_RECENT_RESERVATION_ORDERS,
+    MATCH_RESERVATION_SLOT,
+    RECOMMEND_RESERVATION_SLOTS,
+    SEARCH_RESERVATION_SPOTS,
+)
+from agent_service.core.tools.external_request import ExternalToolRequestDTO
+from agent_service.core.tools.external_tool_manifest import ExternalToolSpec
 from pydantic import BaseModel
 
 
-class SpotReservationBaseDTO(BaseModel):
+class SpotReservationBaseDTO(ExternalToolRequestDTO):
     """景点预约工具请求 DTO 基类。"""
 
-    backend_method: ClassVar[str]
-    backend_path: ClassVar[str]
-    use_json_body: ClassVar[bool] = False
-
-    def to_request_dict(self) -> dict[str, Any]:
-        """转成后端请求参数，过滤 None，避免把空值传给后端。"""
-        if hasattr(self, "model_dump"):
-            return self.model_dump(exclude_none=True)
-        return self.dict(exclude_none=True)
-
-    def validate_error(self) -> str | None:
-        return None
-
-    def to_query_params(self) -> dict[str, Any] | None:
-        if self.use_json_body:
-            return None
-        return self.to_request_dict()
-
-    def to_json_body(self) -> dict[str, Any] | None:
-        if not self.use_json_body:
-            return None
-        return self.to_request_dict()
+    tool_spec: ClassVar[ExternalToolSpec]
 
 
 class SearchReservationSpotsRequestDTO(SpotReservationBaseDTO):
     """搜索可预约景点请求 DTO。"""
 
-    backend_method: ClassVar[str] = "GET"
-    backend_path: ClassVar[str] = "/spots/search"
+    tool_spec: ClassVar[ExternalToolSpec] = SEARCH_RESERVATION_SPOTS
 
     keyword: str
     scenicAreaId: int | None = None
@@ -45,17 +33,10 @@ class SearchReservationSpotsRequestDTO(SpotReservationBaseDTO):
     def from_tool_args(cls, keyword: str, scenicAreaId: int | None = None) -> "SearchReservationSpotsRequestDTO":
         return cls(keyword=(keyword or "").strip(), scenicAreaId=scenicAreaId)
 
-    def validate_error(self) -> str | None:
-        if not self.keyword:
-            return "景点名称关键词不能为空"
-        return None
-
-
 class ListEnabledReservationSpotsRequestDTO(SpotReservationBaseDTO):
     """查询已开启预约景点请求 DTO。"""
 
-    backend_method: ClassVar[str] = "GET"
-    backend_path: ClassVar[str] = "/spots/enabled"
+    tool_spec: ClassVar[ExternalToolSpec] = LIST_ENABLED_RESERVATION_SPOTS
 
     scenicAreaId: int | None = None
     keyword: str | None = None
@@ -73,8 +54,7 @@ class ListEnabledReservationSpotsRequestDTO(SpotReservationBaseDTO):
 class MatchReservationSlotRequestDTO(SpotReservationBaseDTO):
     """匹配可预约时段请求 DTO。"""
 
-    backend_method: ClassVar[str] = "GET"
-    backend_path: ClassVar[str] = "/slots/match"
+    tool_spec: ClassVar[ExternalToolSpec] = MATCH_RESERVATION_SLOT
 
     spotId: int
     visitDate: str
@@ -96,14 +76,6 @@ class MatchReservationSlotRequestDTO(SpotReservationBaseDTO):
             visitorCount=visitorCount,
         )
 
-    def validate_error(self) -> str | None:
-        if not self.spotId or not self.visitDate:
-            return "景点ID和预约日期不能为空"
-        if self.visitorCount <= 0:
-            return "预约人数必须大于0"
-        return None
-
-
 class ReservationVisitorDTO(BaseModel):
     """入园人实名信息 DTO。"""
 
@@ -115,16 +87,14 @@ class ReservationVisitorDTO(BaseModel):
 class CreateAgentReservationOrderRequestDTO(SpotReservationBaseDTO):
     """创建景点预约订单请求 DTO。"""
 
-    backend_method: ClassVar[str] = "POST"
-    backend_path: ClassVar[str] = "/orders"
-    use_json_body: ClassVar[bool] = True
+    tool_spec: ClassVar[ExternalToolSpec] = CREATE_AGENT_RESERVATION_ORDER
 
     userId: int
     slotId: int
     visitorCount: int
     visitors: list[ReservationVisitorDTO] | None = None
     agentSessionCode: str | None = None
-    clientRequestId: str
+    clientRequestId: str | None = None
     remark: str | None = None
 
     @classmethod
@@ -138,8 +108,6 @@ class CreateAgentReservationOrderRequestDTO(SpotReservationBaseDTO):
             clientRequestId: str | None = None,
             remark: str | None = None,
     ) -> "CreateAgentReservationOrderRequestDTO":
-        # 真实下单需要幂等ID，未传入时为本次工具调用生成唯一请求号。
-        safe_client_request_id = clientRequestId or f"agent-reservation-{uuid.uuid4()}"
         normalized_visitors = cls._normalize_visitors(visitors)
         return cls(
             userId=userId,
@@ -147,7 +115,7 @@ class CreateAgentReservationOrderRequestDTO(SpotReservationBaseDTO):
             visitorCount=visitorCount,
             visitors=normalized_visitors,
             agentSessionCode=agentSessionCode,
-            clientRequestId=safe_client_request_id,
+            clientRequestId=(clientRequestId or "").strip() or None,
             remark=remark,
         )
 
@@ -175,29 +143,10 @@ class CreateAgentReservationOrderRequestDTO(SpotReservationBaseDTO):
             return value.strip().lower() in {"true", "1", "yes", "y"}
         return bool(value)
 
-    def validate_error(self) -> str | None:
-        if not self.userId or not self.slotId:
-            return "用户ID和预约时段ID不能为空"
-        if self.visitorCount <= 0:
-            return "预约人数必须大于0"
-        # 重点：多人预约必须提供每位入园人的实名信息，避免绕过后端防黄牛校验。
-        if self.visitorCount > 1 and not self.visitors:
-            return "多人预约必须填写每位入园人的身份信息"
-        if self.visitors is not None:
-            if len(self.visitors) != self.visitorCount:
-                return "入园人数量必须与预约人数一致"
-            if any(not visitor.realName or not visitor.idCardNo for visitor in self.visitors):
-                return "每位入园人的真实姓名和身份证号不能为空"
-            if sum(1 for visitor in self.visitors if visitor.booker) != 1:
-                return "入园人中必须且只能有一位当前账号本人"
-        return None
-
-
 class ListRecentReservationOrdersRequestDTO(SpotReservationBaseDTO):
     """查询用户近期预约订单请求 DTO。"""
 
-    backend_method: ClassVar[str] = "GET"
-    backend_path: ClassVar[str] = "/orders/recent"
+    tool_spec: ClassVar[ExternalToolSpec] = LIST_RECENT_RESERVATION_ORDERS
 
     userId: int
     status: str | None = None
@@ -212,19 +161,10 @@ class ListRecentReservationOrdersRequestDTO(SpotReservationBaseDTO):
     ) -> "ListRecentReservationOrdersRequestDTO":
         return cls(userId=userId, status=status, limit=limit)
 
-    def validate_error(self) -> str | None:
-        if not self.userId:
-            return "用户ID不能为空"
-        if self.limit <= 0:
-            return "返回数量必须大于0"
-        return None
-
-
 class RecommendReservationSlotsRequestDTO(SpotReservationBaseDTO):
     """推荐可预约时段请求 DTO。"""
 
-    backend_method: ClassVar[str] = "GET"
-    backend_path: ClassVar[str] = "/slots/recommend"
+    tool_spec: ClassVar[ExternalToolSpec] = RECOMMEND_RESERVATION_SLOTS
 
     spotId: int
     startDate: str
@@ -252,31 +192,17 @@ class RecommendReservationSlotsRequestDTO(SpotReservationBaseDTO):
             limit=limit,
         )
 
-    def validate_error(self) -> str | None:
-        if not self.spotId or not self.startDate:
-            return "景点ID和推荐起始日期不能为空"
-        if self.days <= 0:
-            return "推荐查询天数必须大于0"
-        if self.visitorCount <= 0:
-            return "预约人数必须大于0"
-        if self.limit <= 0:
-            return "返回数量必须大于0"
-        return None
-
-
 class CancelAgentReservationOrderRequestDTO(SpotReservationBaseDTO):
     """取消景点预约订单请求 DTO。"""
 
-    backend_method: ClassVar[str] = "POST"
-    use_json_body: ClassVar[bool] = True
+    tool_spec: ClassVar[ExternalToolSpec] = CANCEL_AGENT_RESERVATION_ORDER
 
     reservationNo: str
     userId: int
     cancelReason: str | None = None
 
-    @property
-    def backend_path(self) -> str:
-        return f"/orders/{self.reservationNo}/cancel"
+    def get_backend_path(self) -> str:
+        return self.tool_spec.backend.path.format(reservationNo=self.reservationNo)
 
     @classmethod
     def from_tool_args(
@@ -295,10 +221,3 @@ class CancelAgentReservationOrderRequestDTO(SpotReservationBaseDTO):
         data = super().to_request_dict()
         data.pop("reservationNo", None)
         return data
-
-    def validate_error(self) -> str | None:
-        if not self.reservationNo:
-            return "预约编号不能为空"
-        if not self.userId:
-            return "用户ID不能为空"
-        return None

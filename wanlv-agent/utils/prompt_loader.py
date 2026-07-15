@@ -64,24 +64,40 @@ def build_dynamic_system_prompt(query: str = "", context: dict | None = None) ->
 
 def select_prompt_modules(query: str = "", context: dict | None = None) -> list[str]:
     """重点：只加载当前场景需要的提示词模块，避免每轮都塞入完整大提示词。"""
-    context = context or {}
-    query_text = f"{query or ''}\n{context.get('context_note') or ''}"
     system_prompt_conf = get_system_prompt_config()
-    modules_conf = system_prompt_conf.get("modules", {})
-    selected = set()
-
-    for module_name, module_conf in modules_conf.items():
-        keywords = module_conf.get("keywords", [])
-        if any(keyword and keyword in query_text for keyword in keywords):
-            selected.add(module_name)
-
-    if "route_recommend" in selected:
-        # 重点：路线推荐必须结合知识库资料，避免只凭模型常识编排游览路线。
-        selected.add("rag_qa")
+    selected = set(match_prompt_modules(query=query, context=context))
 
     if not selected:
         selected.update(system_prompt_conf.get("default_modules", ["rag_qa"]))
 
+    return _sort_prompt_modules(selected, system_prompt_conf)
+
+
+def match_prompt_modules(query: str = "", context: dict | None = None) -> list[str]:
+    """Return only modules explicitly matched by the current request."""
+    context = context or {}
+    query_text = f"{query or ''}\n{context.get('prompt_routing_hint') or ''}"
+    system_prompt_conf = get_system_prompt_config()
+    modules_conf = system_prompt_conf.get("modules", {})
+    selected = {
+        module_name
+        for module_name, module_conf in modules_conf.items()
+        if any(keyword and keyword in query_text for keyword in module_conf.get("keywords", []))
+    }
+
+    if "route_recommend" in selected:
+        # Route suggestions must also be grounded in scenic-area knowledge.
+        selected.add("rag_qa")
+
+    return _sort_prompt_modules(selected, system_prompt_conf)
+
+
+def requires_knowledge_retrieval(query: str = "", context: dict | None = None) -> bool:
+    return "rag_qa" in match_prompt_modules(query=query, context=context)
+
+
+def _sort_prompt_modules(selected: set[str], system_prompt_conf: dict) -> list[str]:
+    modules_conf = system_prompt_conf.get("modules", {})
     return sorted(
         selected,
         key=lambda name: modules_conf.get(name, {}).get("priority", 100),

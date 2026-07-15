@@ -1,13 +1,26 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { analyzeDailySessionsApi, analyzeSessionApi } from '@/api/chat'
+import {
+  analyzeDailySessionsApi,
+  analyzeSessionApi,
+  getSessionAnalysisReportApi,
+  getSessionAnalysisStatsApi,
+  pageSessionAnalysisReportsApi,
+  querySessionAnalysisApi,
+} from '@/api/chat'
 
 const formRef = ref()
 const loading = ref(false)
+const queryLoading = ref(false)
+const reportLoading = ref(false)
 const resultMode = ref('')
 const singleResult = ref(null)
+const analysisMeta = ref(null)
 const batchResult = ref(null)
+const reportRecords = ref([])
+const reportTotal = ref(0)
+const reportStats = ref(null)
 
 function formatDate(date = new Date()) {
   const year = date.getFullYear()
@@ -18,8 +31,14 @@ function formatDate(date = new Date()) {
 
 const form = reactive({
   userId: '',
+  sessionId: '',
   reportDate: formatDate(),
   forceReanalyze: false,
+})
+
+const reportQuery = reactive({
+  pageNum: 1,
+  pageSize: 5,
 })
 
 const rules = {
@@ -49,6 +68,33 @@ const batchMetrics = computed(() => {
 })
 
 const batchItems = computed(() => toArray(batchResult.value?.items))
+
+const statsMetrics = computed(() => {
+  const stats = reportStats.value
+  if (!stats) return []
+
+  return [
+    { label: '报告总数', value: stats.totalCount ?? 0, tone: 'neutral' },
+    { label: '覆盖用户', value: stats.userCount ?? 0, tone: 'success' },
+    { label: '平均情绪分', value: stats.avgSentimentScore ?? '--', tone: 'warning' },
+    { label: '正/中/负', value: `${stats.positiveCount ?? 0}/${stats.neutralCount ?? 0}/${stats.negativeCount ?? 0}`, tone: 'danger' },
+  ]
+})
+
+const analysisMetaItems = computed(() => {
+  if (!analysisMeta.value) return []
+
+  return [
+    { label: 'Session Code', value: analysisMeta.value.sessionId },
+    { label: '日报日期', value: analysisMeta.value.reportDate },
+    { label: '上下文版本', value: analysisMeta.value.contextVersion },
+    { label: '租户', value: analysisMeta.value.tenantId },
+    { label: '应用', value: analysisMeta.value.appCode },
+    { label: '助手', value: analysisMeta.value.assistantCode },
+    { label: '渠道', value: analysisMeta.value.channel },
+    { label: '终端用户', value: analysisMeta.value.endUserId },
+  ].filter((item) => item.value !== null && item.value !== undefined && item.value !== '')
+})
 
 const singleSentimentTagType = computed(() => {
   const sentiment = `${singleResult.value?.overallSentiment || ''}`.toLowerCase()
@@ -82,6 +128,7 @@ function toArray(value) {
 
 function buildPayload(extraPayload = {}) {
   return {
+    sessionId: form.sessionId || undefined,
     ...extraPayload,
   }
 }
@@ -90,6 +137,23 @@ function getBatchItemStatus(item) {
   if (item?.skipped) return { label: '已跳过', type: 'warning' }
   if (item?.success) return { label: '成功', type: 'success' }
   return { label: '失败', type: 'danger' }
+}
+
+function buildReportQueryParams() {
+  return {
+    pageNum: reportQuery.pageNum,
+    pageSize: reportQuery.pageSize,
+    userId: form.userId ? Number(form.userId) : undefined,
+    reportDate: form.reportDate || undefined,
+    sessionCode: form.sessionId || undefined,
+  }
+}
+
+function applyReport(report) {
+  singleResult.value = report?.analysis || report || null
+  analysisMeta.value = report || null
+  batchResult.value = null
+  resultMode.value = 'single'
 }
 
 async function handleSubmit() {
@@ -106,12 +170,15 @@ async function handleSubmit() {
           forceReanalyze: form.forceReanalyze,
         }),
       )
+      analysisMeta.value = null
       resultMode.value = 'single'
+      await loadReportRecords()
       ElMessage.success('单用户日报生成成功')
       return
     }
 
     singleResult.value = null
+    analysisMeta.value = null
     batchResult.value = await analyzeDailySessionsApi(
       buildPayload({
         reportDate: form.reportDate || undefined,
@@ -123,6 +190,58 @@ async function handleSubmit() {
   } finally {
     loading.value = false
   }
+}
+
+async function handleQueryExisting() {
+  await formRef.value?.validate()
+  if (!form.userId && !form.sessionId) {
+    ElMessage.warning('请填写用户 ID 或 Session Code 后再查询')
+    return
+  }
+
+  queryLoading.value = true
+  try {
+    const result = await querySessionAnalysisApi(
+      buildPayload({
+        userId: form.userId ? Number(form.userId) : undefined,
+        reportDate: form.reportDate || undefined,
+      }),
+    )
+    singleResult.value = result?.analysis || null
+    analysisMeta.value = result || null
+    batchResult.value = null
+    resultMode.value = 'single'
+    await loadReportRecords()
+    ElMessage.success(result?.hasSnapshot ? '已读取已有日报结果' : '查询完成，暂无日报快照')
+  } finally {
+    queryLoading.value = false
+  }
+}
+
+async function loadReportRecords() {
+  reportLoading.value = true
+  try {
+    const params = buildReportQueryParams()
+    const [result, stats] = await Promise.all([
+      pageSessionAnalysisReportsApi(params),
+      getSessionAnalysisStatsApi(params),
+    ])
+    reportRecords.value = result?.records || []
+    reportTotal.value = result?.total || 0
+    reportStats.value = stats || null
+  } finally {
+    reportLoading.value = false
+  }
+}
+
+async function handleReportPageChange(pageNum) {
+  reportQuery.pageNum = pageNum
+  await loadReportRecords()
+}
+
+async function handleOpenReport(row) {
+  const report = await getSessionAnalysisReportApi(row.id)
+  applyReport(report)
 }
 </script>
 
@@ -144,6 +263,14 @@ async function handleSubmit() {
             <el-input
               v-model.trim="form.userId"
               placeholder="留空则生成全部用户日报"
+              clearable
+            />
+          </el-form-item>
+
+          <el-form-item label="Session Code">
+            <el-input
+              v-model.trim="form.sessionId"
+              placeholder="可选，精准查询某次会话"
               clearable
             />
           </el-form-item>
@@ -171,8 +298,85 @@ async function handleSubmit() {
           <el-button type="primary" :loading="loading" @click="handleSubmit">
             {{ form.userId ? '生成该用户日报' : '生成全部用户日报' }}
           </el-button>
+          <el-button :loading="queryLoading" @click="handleQueryExisting">
+            查询已有结果
+          </el-button>
+          <el-button :loading="reportLoading" @click="loadReportRecords">
+            刷新历史报告
+          </el-button>
         </div>
       </el-form>
+    </el-card>
+
+    <el-card shadow="never" class="report-card">
+      <template #header>
+        <div class="report-card__header">
+          <div>
+            <h3>历史报告</h3>
+            <p>这里读取的是 python-back 的业务索引表，可用于管理端查询和后续统计。</p>
+          </div>
+          <el-tag effect="plain">{{ reportTotal }} 条</el-tag>
+        </div>
+      </template>
+
+      <div v-if="statsMetrics.length" class="metric-grid report-stats-grid">
+        <div
+          v-for="item in statsMetrics"
+          :key="item.label"
+          class="metric-card"
+          :class="`metric-card--${item.tone}`"
+        >
+          <span>{{ item.label }}</span>
+          <strong>{{ item.value }}</strong>
+        </div>
+      </div>
+
+      <div v-if="reportStats" class="insight-grid">
+        <div class="insight-panel">
+          <span>热门关注话题</span>
+          <div class="tag-list">
+            <em v-for="item in reportStats.topFocusTopics" :key="item.label">
+              {{ item.label }} · {{ item.value }}
+            </em>
+            <em v-if="!toArray(reportStats.topFocusTopics).length">暂无数据</em>
+          </div>
+        </div>
+        <div class="insight-panel">
+          <span>热门兴趣标签</span>
+          <div class="tag-list">
+            <em v-for="item in reportStats.topInterestTags" :key="item.label">
+              {{ item.label }} · {{ item.value }}
+            </em>
+            <em v-if="!toArray(reportStats.topInterestTags).length">暂无数据</em>
+          </div>
+        </div>
+      </div>
+
+      <el-table
+        v-loading="reportLoading"
+        :data="reportRecords"
+        class="result-table result-table--flush"
+        empty-text="暂无历史日报记录"
+        @row-click="handleOpenReport"
+      >
+        <el-table-column prop="reportDate" label="日报日期" min-width="110" />
+        <el-table-column prop="userId" label="用户 ID" min-width="100" />
+        <el-table-column prop="sessionId" label="Session Code" min-width="230" show-overflow-tooltip />
+        <el-table-column prop="overallSentiment" label="情绪" min-width="100" />
+        <el-table-column prop="sentimentScore" label="分数" min-width="90" />
+        <el-table-column prop="contextVersion" label="版本" min-width="80" />
+        <el-table-column prop="summary" label="摘要" min-width="360" show-overflow-tooltip />
+      </el-table>
+
+      <el-pagination
+        v-if="reportTotal > reportQuery.pageSize"
+        class="report-pagination"
+        layout="prev, pager, next"
+        :current-page="reportQuery.pageNum"
+        :page-size="reportQuery.pageSize"
+        :total="reportTotal"
+        @current-change="handleReportPageChange"
+      />
     </el-card>
 
     <el-card shadow="never" class="report-card">
@@ -192,6 +396,13 @@ async function handleSubmit() {
       </template>
 
       <template v-if="resultMode === 'single' && singleResult">
+        <div v-if="analysisMetaItems.length" class="meta-strip">
+          <span v-for="item in analysisMetaItems" :key="item.label">
+            <em>{{ item.label }}</em>
+            <strong>{{ item.value }}</strong>
+          </span>
+        </div>
+
         <div class="summary-box">
           <div>
             <span>情绪倾向</span>
@@ -316,8 +527,40 @@ async function handleSubmit() {
 
 .report-actions {
   display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   justify-content: flex-start;
   margin-top: 8px;
+}
+
+.meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.meta-strip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  border-radius: 999px;
+  background: rgba(248, 250, 252, 0.82);
+}
+
+.meta-strip em {
+  color: #64748b;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.meta-strip strong {
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .summary-box {
@@ -381,6 +624,10 @@ async function handleSubmit() {
   gap: 14px;
 }
 
+.report-stats-grid {
+  margin-bottom: 16px;
+}
+
 .metric-card {
   padding: 18px;
   border-radius: 20px;
@@ -408,6 +655,39 @@ async function handleSubmit() {
   margin-top: 18px;
 }
 
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.insight-panel {
+  padding: 16px;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(248, 250, 252, 0.92), rgba(255, 255, 255, 0.98));
+}
+
+.insight-panel > span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.result-table--flush {
+  margin-top: 0;
+}
+
+.result-table--flush :deep(.el-table__row) {
+  cursor: pointer;
+}
+
+.report-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
 @media (max-width: 1120px) {
   .metric-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -416,7 +696,8 @@ async function handleSubmit() {
 
 @media (max-width: 900px) {
   .report-form-grid,
-  .summary-box {
+  .summary-box,
+  .insight-grid {
     grid-template-columns: 1fr;
   }
 

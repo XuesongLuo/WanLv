@@ -1,0 +1,12 @@
+INFO:     Started server process [23400]
+INFO:     Waiting for application startup.
+2026-07-12 00:50:20,098 - agent - INFO - db_initializer.py:68 - [db initializer] agent schema initialized successfully, database=wanlv_agent
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+D:\CoWorkProjects\WanLvSystem\wanlv-agent\model\factory.py:66: LangChainDeprecationWarning: The class `HuggingFaceEmbeddings` was deprecated in LangChain 0.2.2 and will be removed in 1.0. An updated version of the class exists in the `langchain-huggingface package and should be used instead. To use it run `pip install -U `langchain-huggingface` and import as `from `langchain_huggingface import HuggingFaceEmbeddings``.
+  return HuggingFaceEmbeddings(
+Loading weights:   0%|          | 0/71 [00:00<?, ?it/s]Loading weights: 100%|¨€¨€¨€¨€¨€¨€¨€¨€¨€¨€| 71/71 [00:00<00:00, 14231.57it/s]
+2026-07-12 02:19:12,166 - agent - INFO - session_service.py:297 - [session scenic bind] session_id=tenant-wanlv.app-wanlv-back.assistant-wanlv-travel-assistant::codex-session-bind-smoke-latest scenic_area_id=1 source=CODEX_SMOKE confirmed=1
+2026-07-12 02:19:21,451 - agent - INFO - session_service.py:297 - [session scenic bind] session_id=tenant-wanlv.app-wanlv-back.assistant-wanlv-travel-assistant::codex-agent-bind-direct scenic_area_id=1 source=CODEX_AGENT_DIRECT confirmed=1
+2026-07-12 02:19:35,770 - agent - INFO - session_service.py:297 - [session scenic bind] session_id=tenant-wanlv.app-wanlv-back.assistant-wanlv-travel-assistant::codex-session-bind-compat-retry scenic_area_id=1 source=CODEX_SMOKE_COMPAT_RETRY confirmed=1
+2026-07-12 02:19:35,853 - agent - INFO - session_service.py:297 - [session scenic bind] session_id=tenant-wanlv.app-wanlv-back.assistant-wanlv-travel-assistant::codex-session-bind-smoke-retry scenic_area_id=1 source=CODEX_SMOKE_RETRY confirmed=1

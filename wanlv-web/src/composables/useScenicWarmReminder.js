@@ -156,7 +156,7 @@ export function useScenicWarmReminder({ scenicAreaId, scenicAreaName }) {
     try {
       const result = await agentChatApi({
         userId,
-        content: buildReminderPrompt({
+        query: buildReminderPrompt({
           scenicAreaName: scenicName,
           playHours,
           userProfileText,

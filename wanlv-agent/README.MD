@@ -178,7 +178,7 @@ system_prompt:
 external_data_path: data/external/records.csv
 
 backend:
-  base_url: "http://127.0.0.1:8080"
+  base_url: "http://127.0.0.1:8081/api/v1"
   timeout: 10
 
 backend_api_prefix:
@@ -409,45 +409,49 @@ curl -X POST "http://localhost:8000/knowledge/train"
 
 ## 运行与初始化
 
-### 1. 准备 Python 环境
+### 1. 首次运行（还没有虚拟环境）
 
-建议使用 Python 3.10+。
+建议使用 Python 3.11，并在 `wanlv-agent/` 目录中执行以下 Windows PowerShell 命令：
 
-如果本地还没有虚拟环境，在 `wanlv-agent/` 目录运行：
-
-```bash
+```powershell
 python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-Windows PowerShell 激活方式：
+`.env` 中的 Chroma、MD5 和工具 manifest 缓存路径默认位于 `wanlv-agent/` 目录内，并以项目根目录为基准解析。
+
+安装完成后启动 FastAPI 服务：
+
+```powershell
+python api_server.py
+```
+
+默认服务地址为 `http://127.0.0.1:8000`，健康检查地址为 `http://127.0.0.1:8000/health`。
+
+### 2. 已有虚拟环境（日常启动）
+
+激活已有虚拟环境后启动：
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
+python api_server.py
 ```
 
-如果你不想手动激活，也可以直接使用虚拟环境里的 Python：
+也可以不激活虚拟环境，直接使用其中的 Python：
 
 ```powershell
-.\.venv\Scripts\python.exe --version
+.\.venv\Scripts\python.exe api_server.py
 ```
 
-## 2. 安装 Python 依赖
+按 `Ctrl+C` 停止服务。
 
-推荐命令：
+如果修改了 `requirements.txt`，请在启动前重新同步依赖：
+
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-或在虚拟环境中使用：
-```bash
-pip install -r requirements.txt
-```
-
-
-如果当前仓库没有 `requirements.txt`，可按项目导入情况安装依赖：
-
-```bash
-pip install fastapi uvicorn python-multipart streamlit pydantic pyyaml httpx pymysql chromadb langchain langchain-core langchain-community langchain-openai langchain-chroma langchain-text-splitters langgraph sentence-transformers
 ```
 
 
@@ -462,29 +466,41 @@ pip install fastapi uvicorn python-multipart streamlit pydantic pyyaml httpx pym
 
 ### 4. 初始化知识库
 
-将 `txt` 或 `pdf` 文件放入 `data/` 目录后执行：
+Agent 每次启动时都会检查当前 Embedding 配置对应的 Chroma collection。若 `count` 大于 `0`，会直接使用已有向量数据；若 `count` 等于 `0`，会自动执行一次增量训练。检查完成后会预加载 Embedding 模型与 Chroma 检索器，避免第一次知识问答承担模型冷启动时间。预加载会增加 Agent 启动时间和基础内存占用。训练或预加载失败不会阻止 Agent 启动，错误原因会写入 `logs/`。
 
-```bash
-python -m rag.vector_store
+当前 `config/chroma.yml` 的知识源为 `backend`，自动训练会从 `python-back` 的 `/api/v1/knowledge/documents` 获取文档，因此首次启动前建议先启动 `python-back`。
+
+也可以随时通过接口手动触发增量训练：
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/knowledge/train
 ```
 
-也可以通过 Streamlit 调试页面上传文件并点击“处理文档”完成向量化。
+或者在 `wanlv-agent/` 目录直接运行训练模块：
+
+```powershell
+.\.venv\Scripts\python.exe -m rag.vector_store
+```
+
+训练使用 MD5 记录跳过内容未变化的知识文档，不会在每次启动时重复写入相同内容。
+
+检查当前实际使用的 Chroma collection 和向量数量：
+
+```powershell
+.\.venv\Scripts\python.exe -c "from utils.vector_bootstrap import get_active_vector_collection_state; print(get_active_vector_collection_state())"
+```
+
+服务启动后也可以通过状态接口检查：
+
+```powershell
+Invoke-RestMethod -Method Get -Uri http://127.0.0.1:8000/knowledge/status
+```
+
+景区介绍、位置、历史、开放时间、演艺、门票、规模参数和路线推荐等知识问题，会在进入主模型前由代码强制查询 Chroma。检索日志包含 query、collection、collection count、召回数量、来源和内容预览，可通过 `[RAG retrieval]` 关键字定位。
 
 如果已经启动 FastAPI 服务，也可以先调用 `POST /knowledge/upload` 上传文档，再调用 `POST /knowledge/train` 完成向量化训练。
 
-### 5. 启动 FastAPI 服务
-
-```bash
-python api_server.py
-```
-
-默认监听：
-
-```text
-http://localhost:8000
-```
-
-### 6. 启动 Streamlit 调试页面
+### 5. 启动 Streamlit 调试页面
 
 ```bash
 streamlit run app.py

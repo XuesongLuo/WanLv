@@ -1,5 +1,6 @@
 package com.example.wanlvback.controller;
 
+import com.example.wanlvback.pojo.dto.AgentRequestContextDTO;
 import com.example.wanlvback.pojo.dto.AgentReservationOrderDTO;
 import com.example.wanlvback.pojo.dto.SpotReservationCancelDTO;
 import com.example.wanlvback.pojo.dto.SpotReservationCreateDTO;
@@ -24,7 +25,9 @@ import com.example.wanlvback.pojo.vo.SpotReservationSlotsQueryVO;
 import com.example.wanlvback.result.PageResult;
 import com.example.wanlvback.result.Result;
 import com.example.wanlvback.service.SpotReservationService;
+import com.example.wanlvback.utils.AgentRequestContextResolver;
 import com.example.wanlvback.utils.AuthUtil;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -47,6 +50,9 @@ import java.util.List;
 public class SpotReservationController {
     @Autowired
     private SpotReservationService spotReservationService;
+
+    @Autowired
+    private AgentRequestContextResolver agentRequestContextResolver;
 
     /**
      * 新增景点预约规则。
@@ -203,7 +209,10 @@ public class SpotReservationController {
      */
     @GetMapping("/agent/spots/enabled")
     public Result<List<ReservationEnabledSpotVO>> listAgentReservationEnabledSpots(@RequestParam(required = false) Long scenicAreaId,
-                                                                                   @RequestParam(required = false) String keyword) {
+                                                                                   @RequestParam(required = false) String keyword,
+                                                                                   HttpServletRequest request) {
+        AgentRequestContextDTO context = agentRequestContextResolver.resolve(request);
+        log.info("agent reservation enabled spots request context: {}", agentRequestContextResolver.summarize(context));
         log.info("收到Agent可预约景点列表查询请求，scenicAreaId={}, keyword={}", scenicAreaId, keyword);
         return Result.success(spotReservationService.listReservationEnabledSpots(scenicAreaId, keyword));
     }
@@ -213,7 +222,10 @@ public class SpotReservationController {
      */
     @GetMapping("/agent/spots/search")
     public Result<List<AgentReservationSpotVO>> searchAgentReservationSpots(@RequestParam String keyword,
-                                                                            @RequestParam(required = false) Long scenicAreaId) {
+                                                                            @RequestParam(required = false) Long scenicAreaId,
+                                                                            HttpServletRequest request) {
+        AgentRequestContextDTO context = agentRequestContextResolver.resolve(request);
+        log.info("agent reservation spot search request context: {}", agentRequestContextResolver.summarize(context));
         log.info("收到Agent可预约景点搜索请求，scenicAreaId={}, keyword={}", scenicAreaId, keyword);
         return Result.success(spotReservationService.searchAgentReservationSpots(scenicAreaId, keyword));
     }
@@ -225,7 +237,10 @@ public class SpotReservationController {
     public Result<AgentReservationSlotMatchVO> matchAgentReservationSlot(@RequestParam Long spotId,
                                                                          @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate visitDate,
                                                                          @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm:ss") LocalTime targetTime,
-                                                                         @RequestParam(required = false, defaultValue = "1") Integer visitorCount) {
+                                                                         @RequestParam(required = false, defaultValue = "1") Integer visitorCount,
+                                                                         HttpServletRequest request) {
+        AgentRequestContextDTO context = agentRequestContextResolver.resolve(request);
+        log.info("agent reservation slot match request context: {}", agentRequestContextResolver.summarize(context));
         log.info("收到Agent预约时段匹配请求，spotId={}, visitDate={}, targetTime={}, visitorCount={}",
                 spotId, visitDate, targetTime, visitorCount);
         return Result.success(spotReservationService.matchAgentReservationSlot(spotId, visitDate, targetTime, visitorCount));
@@ -235,9 +250,12 @@ public class SpotReservationController {
      * Agent查询用户近期预约订单。
      */
     @GetMapping("/agent/orders/recent")
-    public Result<List<SpotReservationOrderVO>> listAgentRecentOrders(@RequestParam Long userId,
+    public Result<List<SpotReservationOrderVO>> listAgentRecentOrders(@RequestParam(required = false) Long userId,
                                                                       @RequestParam(required = false) String status,
-                                                                      @RequestParam(required = false, defaultValue = "5") Integer limit) {
+                                                                      @RequestParam(required = false, defaultValue = "5") Integer limit,
+                                                                      HttpServletRequest request) {
+        AgentRequestContextDTO context = agentRequestContextResolver.resolve(request);
+        log.info("agent recent reservation orders request context: {}", agentRequestContextResolver.summarize(context));
         log.info("收到Agent近期预约订单查询请求，userId={}, status={}, limit={}", userId, status, limit);
         return Result.success(spotReservationService.listAgentRecentOrders(userId, status, limit));
     }
@@ -251,7 +269,10 @@ public class SpotReservationController {
                                                                                  @RequestParam(required = false, defaultValue = "7") Integer days,
                                                                                  @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm:ss") LocalTime targetTime,
                                                                                  @RequestParam(required = false, defaultValue = "1") Integer visitorCount,
-                                                                                 @RequestParam(required = false, defaultValue = "5") Integer limit) {
+                                                                                 @RequestParam(required = false, defaultValue = "5") Integer limit,
+                                                                                 HttpServletRequest request) {
+        AgentRequestContextDTO context = agentRequestContextResolver.resolve(request);
+        log.info("agent reservation slots recommend request context: {}", agentRequestContextResolver.summarize(context));
         log.info("收到Agent可预约时段推荐请求，spotId={}, startDate={}, days={}, targetTime={}, visitorCount={}, limit={}",
                 spotId, startDate, days, targetTime, visitorCount, limit);
         return Result.success(spotReservationService.recommendAgentReservationSlots(spotId, startDate, days, targetTime, visitorCount, limit));
@@ -261,7 +282,10 @@ public class SpotReservationController {
      * Agent创建预约订单，后端固定sourceType=AGENT。
      */
     @PostMapping("/agent/orders")
-    public Result<AgentReservationOrderResultVO> createAgentReservationOrder(@RequestBody AgentReservationOrderDTO dto) {
+    public Result<AgentReservationOrderResultVO> createAgentReservationOrder(@RequestBody AgentReservationOrderDTO dto,
+                                                                             HttpServletRequest request) {
+        AgentRequestContextDTO context = agentRequestContextResolver.resolve(request);
+        log.info("agent reservation order create request context: {}", agentRequestContextResolver.summarize(context));
         log.info("收到Agent预约订单创建请求，userId={}, slotId={}, visitorCount={}, agentSessionCode={}",
                 dto == null ? null : dto.getUserId(),
                 dto == null ? null : dto.getSlotId(),
@@ -275,7 +299,10 @@ public class SpotReservationController {
      */
     @PostMapping("/agent/orders/{reservationNo}/cancel")
     public Result<AgentReservationCancelResultVO> cancelAgentReservationOrder(@PathVariable String reservationNo,
-                                                                             @RequestBody SpotReservationCancelDTO dto) {
+                                                                             @RequestBody SpotReservationCancelDTO dto,
+                                                                             HttpServletRequest request) {
+        AgentRequestContextDTO context = agentRequestContextResolver.resolve(request);
+        log.info("agent reservation order cancel request context: {}", agentRequestContextResolver.summarize(context));
         log.info("收到Agent预约订单取消请求，reservationNo={}, userId={}",
                 reservationNo, dto == null ? null : dto.getUserId());
         return Result.success(spotReservationService.cancelAgentReservationOrder(reservationNo, dto));

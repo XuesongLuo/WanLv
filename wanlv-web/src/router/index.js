@@ -77,7 +77,7 @@ const router = createRouter({
 
 const guestAllowedPaths = new Set(['/dashboard', '/tourist-map'])
 
-router.beforeEach((to, from, next) => {
+router.beforeEach((to) => {
   const userStore = useUserStore(pinia)
   const isPublic = to.matched.some((record) => record.meta?.public)
   const requiresAuth = to.matched.some((record) => record.meta?.requiresAuth)
@@ -87,36 +87,31 @@ router.beforeEach((to, from, next) => {
 
   if (isPublic) {
     if (userStore.isLoggedIn) {
-      next('/dashboard')
-      return
+      return '/dashboard'
     }
 
-    next()
-    return
+    return true
   }
 
   // 游客可直接查看导游地图和用户端数据大屏，其它功能仍然要求登录。
   if (requiresAuth && !userStore.isLoggedIn && !guestAllowedPaths.has(to.path)) {
-    next({
+    return {
       path: loginType === 'admin' ? '/admin/login' : '/normal/login',
       query: { redirect: to.fullPath },
-    })
-    return
+    }
   }
 
   if (superAdminOnly && !userStore.isSuperAdmin) {
     feedbackMessage.error('只有超级管理员才能访问该功能')
-    next('/dashboard')
-    return
+    return '/dashboard'
   }
 
   if (normalOnly && userStore.isAdmin) {
     feedbackMessage.error('智能问答仅普通用户可使用')
-    next('/dashboard')
-    return
+    return '/dashboard'
   }
 
-  next()
+  return true
 })
 
 router.afterEach((to) => {

@@ -9,6 +9,13 @@
         <result column="user_id" property="userId"/>
         <result column="scenic_area_id" property="scenicAreaId"/>
         <result column="route_name" property="routeName"/>
+        <result column="agent_session_code" property="agentSessionCode"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="app_code" property="appCode"/>
+        <result column="assistant_code" property="assistantCode"/>
+        <result column="channel" property="channel"/>
+        <result column="end_user_id" property="endUserId"/>
+        <result column="request_context_json" property="requestContextJson"/>
         <result column="geojson" property="geojson"/>
         <result column="spot_ids_json" property="spotIdsJson"/>
         <result column="spot_names_json" property="spotNamesJson"/>
@@ -20,7 +27,8 @@
     </resultMap>
 
     <select id="getById" resultMap="AgentRouteGeoResultMap">
-        select id, user_id, scenic_area_id, route_name, geojson, spot_ids_json, spot_names_json,
+        select id, user_id, scenic_area_id, route_name, agent_session_code, tenant_id, app_code,
+               assistant_code, channel, end_user_id, request_context_json, geojson, spot_ids_json, spot_names_json,
                distance_meters, spot_count, road_segment_count, create_time, update_time
         from agent_route_geo
         where id = #{id}
@@ -28,7 +36,8 @@
     </select>
 
     <select id="getLatestByUserIdAndScenicAreaId" resultMap="AgentRouteGeoResultMap">
-        select id, user_id, scenic_area_id, route_name, geojson, spot_ids_json, spot_names_json,
+        select id, user_id, scenic_area_id, route_name, agent_session_code, tenant_id, app_code,
+               assistant_code, channel, end_user_id, request_context_json, geojson, spot_ids_json, spot_names_json,
                distance_meters, spot_count, road_segment_count, create_time, update_time
         from agent_route_geo
         where user_id = #{userId}
@@ -44,6 +53,13 @@
             user_id,
             scenic_area_id,
             route_name,
+            agent_session_code,
+            tenant_id,
+            app_code,
+            assistant_code,
+            channel,
+            end_user_id,
+            request_context_json,
             geojson,
             spot_ids_json,
             spot_names_json,
@@ -56,6 +72,13 @@
             #{userId},
             #{scenicAreaId},
             #{routeName},
+            #{agentSessionCode},
+            #{tenantId},
+            #{appCode},
+            #{assistantCode},
+            #{channel},
+            #{endUserId},
+            #{requestContextJson},
             #{geojson},
             #{spotIdsJson},
             #{spotNamesJson},

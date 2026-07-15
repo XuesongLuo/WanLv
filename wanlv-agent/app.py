@@ -3,7 +3,7 @@ import os
 
 import streamlit as st
 from agent.react_agent import ReactAgent
-from rag.vector_store import VectorStoreService
+from rag.vector_store import get_vector_store_service
 from utils.path_tool import get_abs_path
 from utils.config_handler import chroma_conf
 from utils.db_initializer import init_agent_schema
@@ -40,7 +40,7 @@ with st.sidebar:
         # 向量化处理
         if st.button("处理文档"):
             with st.spinner("正在处理文档..."):
-                vs = VectorStoreService()
+                vs = get_vector_store_service()
                 vs.load_document()
                 st.success("文档处理完成，已添加到知识库")
 

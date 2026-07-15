@@ -660,7 +660,7 @@ const sendChatMessage = async ({ presetText = '', messageType = 'text' } = {}) =
   try {
     const result = await agentChatApi({
       userId: currentUserId.value,
-      content: messageType === 'voice' ? undefined : message,
+      query: message,
       messageType,
       voiceText: messageType === 'voice' ? message : null,
       scenicAreaId: chatState.scenicAreaId ?? routeScenicAreaId.value,

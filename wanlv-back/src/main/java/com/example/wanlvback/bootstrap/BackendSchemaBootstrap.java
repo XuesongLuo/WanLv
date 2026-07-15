@@ -9,6 +9,8 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
@@ -91,6 +93,7 @@ public final class BackendSchemaBootstrap {
                 }
                 statement.execute(normalized);
             }
+            ensureAgentAuditColumns(connection);
         }
     }
 
@@ -139,11 +142,123 @@ public final class BackendSchemaBootstrap {
         if (trimmed.regionMatches(true, 0, "INSERT INTO ", 0, 12)) {
             return null;
         }
+        if (trimmed.regionMatches(true, 0, "ALTER TABLE ", 0, 12)) {
+            return null;
+        }
         if (trimmed.regionMatches(true, 0, "CREATE TABLE ", 0, 13)
                 && !trimmed.regionMatches(true, 0, "CREATE TABLE IF NOT EXISTS", 0, 27)) {
             return trimmed.replaceFirst("(?i)CREATE\\s+TABLE\\s+", "CREATE TABLE IF NOT EXISTS ");
         }
         return trimmed;
+    }
+
+    private static void ensureAgentAuditColumns(Connection connection) throws SQLException {
+        ensureColumn(
+                connection,
+                "spot_reservation_order",
+                "tenant_id",
+                "ALTER TABLE `spot_reservation_order` ADD COLUMN `tenant_id` varchar(64) NULL DEFAULT NULL COMMENT 'Agent租户ID' AFTER `agent_session_code`"
+        );
+        ensureColumn(
+                connection,
+                "spot_reservation_order",
+                "app_code",
+                "ALTER TABLE `spot_reservation_order` ADD COLUMN `app_code` varchar(64) NULL DEFAULT NULL COMMENT 'Agent应用编码' AFTER `tenant_id`"
+        );
+        ensureColumn(
+                connection,
+                "spot_reservation_order",
+                "assistant_code",
+                "ALTER TABLE `spot_reservation_order` ADD COLUMN `assistant_code` varchar(64) NULL DEFAULT NULL COMMENT 'Agent助手编码' AFTER `app_code`"
+        );
+        ensureColumn(
+                connection,
+                "spot_reservation_order",
+                "channel",
+                "ALTER TABLE `spot_reservation_order` ADD COLUMN `channel` varchar(64) NULL DEFAULT NULL COMMENT 'Agent渠道编码' AFTER `assistant_code`"
+        );
+        ensureColumn(
+                connection,
+                "spot_reservation_order",
+                "end_user_id",
+                "ALTER TABLE `spot_reservation_order` ADD COLUMN `end_user_id` varchar(128) NULL DEFAULT NULL COMMENT 'Agent外部用户标识' AFTER `channel`"
+        );
+        ensureColumn(
+                connection,
+                "spot_reservation_order",
+                "request_context_json",
+                "ALTER TABLE `spot_reservation_order` ADD COLUMN `request_context_json` text NULL COMMENT 'Agent请求上下文JSON' AFTER `end_user_id`"
+        );
+
+        ensureColumn(
+                connection,
+                "agent_route_geo",
+                "agent_session_code",
+                "ALTER TABLE `agent_route_geo` ADD COLUMN `agent_session_code` varchar(191) NULL DEFAULT NULL COMMENT 'Agent会话编号' AFTER `route_name`"
+        );
+        ensureColumn(
+                connection,
+                "agent_route_geo",
+                "tenant_id",
+                "ALTER TABLE `agent_route_geo` ADD COLUMN `tenant_id` varchar(64) NULL DEFAULT NULL COMMENT 'Agent租户ID' AFTER `agent_session_code`"
+        );
+        ensureColumn(
+                connection,
+                "agent_route_geo",
+                "app_code",
+                "ALTER TABLE `agent_route_geo` ADD COLUMN `app_code` varchar(64) NULL DEFAULT NULL COMMENT 'Agent应用编码' AFTER `tenant_id`"
+        );
+        ensureColumn(
+                connection,
+                "agent_route_geo",
+                "assistant_code",
+                "ALTER TABLE `agent_route_geo` ADD COLUMN `assistant_code` varchar(64) NULL DEFAULT NULL COMMENT 'Agent助手编码' AFTER `app_code`"
+        );
+        ensureColumn(
+                connection,
+                "agent_route_geo",
+                "channel",
+                "ALTER TABLE `agent_route_geo` ADD COLUMN `channel` varchar(64) NULL DEFAULT NULL COMMENT 'Agent渠道编码' AFTER `assistant_code`"
+        );
+        ensureColumn(
+                connection,
+                "agent_route_geo",
+                "end_user_id",
+                "ALTER TABLE `agent_route_geo` ADD COLUMN `end_user_id` varchar(128) NULL DEFAULT NULL COMMENT 'Agent外部用户标识' AFTER `channel`"
+        );
+        ensureColumn(
+                connection,
+                "agent_route_geo",
+                "request_context_json",
+                "ALTER TABLE `agent_route_geo` ADD COLUMN `request_context_json` text NULL COMMENT 'Agent请求上下文JSON' AFTER `end_user_id`"
+        );
+    }
+
+    private static void ensureColumn(Connection connection, String tableName, String columnName, String ddl) throws SQLException {
+        if (columnExists(connection, tableName, columnName)) {
+            return;
+        }
+        try (Statement statement = connection.createStatement()) {
+            statement.execute(ddl);
+        }
+    }
+
+    private static boolean columnExists(Connection connection, String tableName, String columnName) throws SQLException {
+        String sql = """
+                select 1
+                from information_schema.columns
+                where table_schema = database()
+                  and table_name = ?
+                  and column_name = ?
+                limit 1
+                """;
+        try (PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+            preparedStatement.setString(1, tableName);
+            preparedStatement.setString(2, columnName);
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                return resultSet.next();
+            }
+        }
     }
 
     @SuppressWarnings("unchecked")

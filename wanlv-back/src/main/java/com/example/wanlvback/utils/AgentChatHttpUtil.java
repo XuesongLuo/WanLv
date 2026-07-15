@@ -3,6 +3,7 @@ package com.example.wanlvback.utils;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.example.wanlvback.exception.BaseException;
+import com.example.wanlvback.pojo.dto.AgentChatRequestDTO;
 import com.example.wanlvback.pojo.dto.ChatAskDTO;
 import com.example.wanlvback.pojo.dto.SessionAnalysisTriggerDTO;
 import com.example.wanlvback.pojo.dto.SessionScenicAreaBindDTO;
@@ -27,7 +28,7 @@ import java.io.IOException;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-
+import java.util.Map;
 
 @Component
 @Slf4j
@@ -42,24 +43,45 @@ public class AgentChatHttpUtil {
     @Value("${wanlv.agent.read-timeout-ms:60000}")
     private int agentReadTimeoutMs;
 
-    public AgentChatResponseVO requestChat(String sessionCode, Long userId, LocalDate reportDate, Long scenicAreaId,
-                                           String scenicAreaName,
-                                           SysNormalUser normalUser, ChatAskDTO chatAskDTO, String askContent) {
-        JSONObject requestJson = new JSONObject();
-        requestJson.put("query", askContent);
-        requestJson.put("session_id", sessionCode);
-        requestJson.put("user_id", userId);
-        requestJson.put("report_date", reportDate == null ? null : reportDate.toString());
-        requestJson.put("scenic_area_id", scenicAreaId);
-        requestJson.put("scenic_area_name", scenicAreaName);
-        requestJson.put("user_nickname", normalUser.getNickname());
-        requestJson.put("age", normalUser.getAge());
-        requestJson.put("user_name", normalUser.getUsername());
-        requestJson.put("gender", normalUser.getGender() == null ? null : String.valueOf(normalUser.getGender()));
-        requestJson.put("message_type", defaultMessageType(chatAskDTO.getMessageType()));
-        requestJson.put("voice_text", chatAskDTO.getVoiceText());
+    public AgentChatResponseVO requestChat(
+            String sessionCode,
+            Long userId,
+            LocalDate reportDate,
+            Long scenicAreaId,
+            String scenicAreaName,
+            SysNormalUser normalUser,
+            ChatAskDTO chatAskDTO,
+            String askContent,
+            String tenantId,
+            String appCode,
+            String assistantCode,
+            String channel,
+            String endUserId,
+            Map<String, Object> contextJson,
+            Map<String, Object> metadataJson
+    ) {
+        AgentChatRequestDTO requestDTO = new AgentChatRequestDTO();
+        requestDTO.setQuery(askContent);
+        requestDTO.setSessionId(sessionCode);
+        requestDTO.setUserId(userId);
+        requestDTO.setReportDate(reportDate);
+        requestDTO.setScenicAreaId(scenicAreaId);
+        requestDTO.setScenicAreaName(scenicAreaName);
+        requestDTO.setUserNickname(normalUser.getNickname());
+        requestDTO.setAge(normalUser.getAge());
+        requestDTO.setUserName(normalUser.getUsername());
+        requestDTO.setGender(normalUser.getGender() == null ? null : String.valueOf(normalUser.getGender()));
+        requestDTO.setMessageType(defaultMessageType(chatAskDTO.getMessageType()));
+        requestDTO.setVoiceText(chatAskDTO.getVoiceText());
+        requestDTO.setTenantId(tenantId);
+        requestDTO.setAppCode(appCode);
+        requestDTO.setAssistantCode(assistantCode);
+        requestDTO.setChannel(channel);
+        requestDTO.setEndUserId(endUserId);
+        requestDTO.setContextJson(contextJson);
+        requestDTO.setMetadataJson(metadataJson);
 
-        String responseBody = postJson("/chat", requestJson.toJSONString(), sessionCode, "聊天");
+        String responseBody = postJson("/chat", JSON.toJSONString(requestDTO), sessionCode, "聊天");
         AgentChatResponseVO responseVO = JSON.parseObject(responseBody, AgentChatResponseVO.class);
         if (responseVO == null) {
             throw new BaseException("Agent 聊天响应解析失败");
@@ -156,8 +178,15 @@ public class AgentChatHttpUtil {
                 return responseBody;
             }
         } catch (SocketTimeoutException e) {
-            log.error("调用 Agent {} 接口超时，url={}, requestKey={}, connectTimeoutMs={}, readTimeoutMs={}",
-                    actionName, url, requestKey, agentConnectTimeoutMs, agentReadTimeoutMs, e);
+            log.error(
+                    "调用 Agent {} 接口超时，url={}, requestKey={}, connectTimeoutMs={}, readTimeoutMs={}",
+                    actionName,
+                    url,
+                    requestKey,
+                    agentConnectTimeoutMs,
+                    agentReadTimeoutMs,
+                    e
+            );
             throw new BaseException("Agent " + actionName + "服务响应超时，请稍后重试");
         } catch (IOException e) {
             log.error("调用 Agent {} 接口失败，url={}, requestKey={}", actionName, url, requestKey, e);
@@ -179,8 +208,15 @@ public class AgentChatHttpUtil {
                 return responseBody;
             }
         } catch (SocketTimeoutException e) {
-            log.error("调用 Agent {} 接口超时，url={}, requestKey={}, connectTimeoutMs={}, readTimeoutMs={}",
-                    actionName, url, requestKey, agentConnectTimeoutMs, agentReadTimeoutMs, e);
+            log.error(
+                    "调用 Agent {} 接口超时，url={}, requestKey={}, connectTimeoutMs={}, readTimeoutMs={}",
+                    actionName,
+                    url,
+                    requestKey,
+                    agentConnectTimeoutMs,
+                    agentReadTimeoutMs,
+                    e
+            );
             throw new BaseException("Agent " + actionName + "服务响应超时，请稍后重试");
         } catch (IOException e) {
             log.error("调用 Agent {} 接口失败，url={}, requestKey={}", actionName, url, requestKey, e);

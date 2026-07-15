@@ -14,6 +14,7 @@ import com.example.wanlvback.mapper.TourRouteGeoMapper;
 import com.example.wanlvback.mapper.TourRouteMapper;
 import com.example.wanlvback.mapper.TourRouteSpotMapper;
 import com.example.wanlvback.pojo.dto.AgentRouteGeoGenerateDTO;
+import com.example.wanlvback.pojo.dto.AgentRequestContextDTO;
 import com.example.wanlvback.pojo.dto.MapInteractionLogDTO;
 import com.example.wanlvback.pojo.dto.RouteGeoGenerateDTO;
 import com.example.wanlvback.pojo.dto.ScenicAreaDTO;
@@ -44,6 +45,7 @@ import com.example.wanlvback.pojo.vo.TourRouteGeoVO;
 import com.example.wanlvback.pojo.vo.TourRouteVO;
 import com.example.wanlvback.result.PageResult;
 import com.example.wanlvback.service.MapService;
+import com.example.wanlvback.utils.AgentRequestContextResolver;
 import com.example.wanlvback.utils.AuthUtil;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
@@ -63,6 +65,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -122,6 +125,9 @@ public class MapServiceImpl implements MapService {
 
     @Autowired
     private AgentRouteGeoMapper agentRouteGeoMapper;
+
+    @Autowired
+    private AgentRequestContextResolver agentRequestContextResolver;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -391,6 +397,15 @@ public class MapServiceImpl implements MapService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean generateAgentRouteGeo(AgentRouteGeoGenerateDTO agentRouteGeoGenerateDTO) {
+        AgentRequestContextDTO context = agentRequestContextResolver.resolveCurrentRequest();
+        if (agentRouteGeoGenerateDTO != null && agentRouteGeoGenerateDTO.getUserId() == null) {
+            agentRouteGeoGenerateDTO.setUserId(context.getUserId());
+        }
+        log.info("agent route geo resolved userId={}, scenicName={}, routeName={}, {}", 
+                agentRouteGeoGenerateDTO == null ? null : agentRouteGeoGenerateDTO.getUserId(),
+                agentRouteGeoGenerateDTO == null ? null : agentRouteGeoGenerateDTO.getScenicName(),
+                agentRouteGeoGenerateDTO == null ? null : agentRouteGeoGenerateDTO.getRouteName(),
+                agentRequestContextResolver.summarize(context));
         validateAgentRouteGeoGenerate(agentRouteGeoGenerateDTO);
 
         Long userId = requireAgentRouteUserId(agentRouteGeoGenerateDTO);
@@ -721,6 +736,7 @@ public class MapServiceImpl implements MapService {
                                    String routeName,
                                    GeneratedRouteGeoCalculation calculation,
                                    List<RouteSpotDetailVO> spots) {
+        AgentRequestContextDTO context = agentRequestContextResolver.resolveCurrentRequest();
         JSONArray spotIds = new JSONArray();
         JSONArray spotNames = new JSONArray();
         for (RouteSpotDetailVO spot : spots) {
@@ -733,6 +749,13 @@ public class MapServiceImpl implements MapService {
         agentRouteGeo.setUserId(userId);
         agentRouteGeo.setScenicAreaId(scenicAreaId);
         agentRouteGeo.setRouteName(routeName);
+        agentRouteGeo.setAgentSessionCode(normalizeBlank(context.getSessionCode()));
+        agentRouteGeo.setTenantId(normalizeBlank(context.getTenantId()));
+        agentRouteGeo.setAppCode(normalizeBlank(context.getAppCode()));
+        agentRouteGeo.setAssistantCode(normalizeBlank(context.getAssistantCode()));
+        agentRouteGeo.setChannel(normalizeBlank(context.getChannel()));
+        agentRouteGeo.setEndUserId(normalizeBlank(context.getEndUserId()));
+        agentRouteGeo.setRequestContextJson(buildAgentRequestContextJson(context));
         agentRouteGeo.setGeojson(calculation.geojson().toJSONString());
         // 重点：按 Agent 已确认的游览顺序保存景点快照，便于后续还原用户定制路线。
         agentRouteGeo.setSpotIdsJson(spotIds.toJSONString());
@@ -755,6 +778,27 @@ public class MapServiceImpl implements MapService {
         }
         // 重点：该接口不走 JWT，Agent 必须显式携带用户ID用于定制路线落库。
         return request.getUserId();
+    }
+
+    private String buildAgentRequestContextJson(AgentRequestContextDTO context) {
+        if (context == null) {
+            return null;
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("serviceName", normalizeBlank(context.getServiceName()));
+        payload.put("protocolVersion", normalizeBlank(context.getProtocolVersion()));
+        payload.put("adapterCode", normalizeBlank(context.getAdapterCode()));
+        payload.put("sessionCode", normalizeBlank(context.getSessionCode()));
+        payload.put("tenantId", normalizeBlank(context.getTenantId()));
+        payload.put("appCode", normalizeBlank(context.getAppCode()));
+        payload.put("assistantCode", normalizeBlank(context.getAssistantCode()));
+        payload.put("channel", normalizeBlank(context.getChannel()));
+        payload.put("endUserId", normalizeBlank(context.getEndUserId()));
+        payload.put("userId", context.getUserId());
+        payload.put("scenicAreaId", context.getScenicAreaId());
+        payload.put("toolOperation", normalizeBlank(context.getToolOperation()));
+        payload.values().removeIf(value -> value == null || "".equals(value));
+        return payload.isEmpty() ? null : JSON.toJSONString(payload);
     }
 
     private void validateRouteSpotCoordinates(List<RouteSpotDetailVO> spots) {
@@ -1421,6 +1465,10 @@ public class MapServiceImpl implements MapService {
         return value == null ? defaultValue : value;
     }
 
+    private String normalizeBlank(String value) {
+        return StringUtils.hasText(value) ? value.trim() : null;
+    }
+
     private void validateInteractionLog(MapInteractionLogDTO mapInteractionLogDTO) {
         if (mapInteractionLogDTO == null) {
             throw new BaseException("交互日志参数不能为空");
@@ -1562,6 +1610,13 @@ public class MapServiceImpl implements MapService {
                 .userId(agentRouteGeo.getUserId())
                 .scenicAreaId(agentRouteGeo.getScenicAreaId())
                 .routeName(agentRouteGeo.getRouteName())
+                .agentSessionCode(agentRouteGeo.getAgentSessionCode())
+                .tenantId(agentRouteGeo.getTenantId())
+                .appCode(agentRouteGeo.getAppCode())
+                .assistantCode(agentRouteGeo.getAssistantCode())
+                .channel(agentRouteGeo.getChannel())
+                .endUserId(agentRouteGeo.getEndUserId())
+                .requestContextJson(agentRouteGeo.getRequestContextJson())
                 .geojson(agentRouteGeo.getGeojson())
                 .spotIdsJson(agentRouteGeo.getSpotIdsJson())
                 .spotNamesJson(agentRouteGeo.getSpotNamesJson())

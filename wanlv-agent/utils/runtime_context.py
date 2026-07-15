@@ -3,7 +3,7 @@ from __future__ import annotations
 from contextvars import ContextVar, Token
 
 
-_RUNTIME_CONTEXT: ContextVar[dict] = ContextVar("wanlv_agent_runtime_context", default={})
+_RUNTIME_CONTEXT: ContextVar[dict] = ContextVar("agent_runtime_context", default={})
 
 
 def get_runtime_context() -> dict:

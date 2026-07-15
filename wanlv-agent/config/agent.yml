@@ -1,9 +1,29 @@
 external_data_path: data/external/records.csv
 
 backend:
-  base_url: "http://127.0.0.1:8080"
+  base_url: "http://127.0.0.1:8081/api/v1"
   timeout: 10
+  external_tool_manifest_url: "http://127.0.0.1:8081/api/v1/agent/external-tools/manifest"
+
+service:
+  name: "wanlv-agent-service"
+  protocol_version: "v1"
+  adapter_code: "wanlv"
+  app_code: "wanlv-system"
+  default_assistant_code: "wanlv-travel-assistant"
+  default_channel: "backend"
+  legacy_app_codes:
+    - "wanlv-back"
+  supported_features:
+    - "chat"
+    - "session-analysis"
+    - "session-bind"
+    - "knowledge-upload"
+    - "knowledge-train"
 
 backend_api_prefix:
   reservation: "/reservation/agent"
   route: "/map/agent"
+
+enabled_external_toolkits:
+  - "wanlv"

@@ -91,7 +91,7 @@ Use it for:
 - personalized prompt context
 - downstream recommendation
 - user segmentation
-- sync-back to `wanlv-back` later if needed
+- sync-back to `python-back` later if needed
 
 This table should store stable outputs after aggregation across many sessions, not raw session observations.
 

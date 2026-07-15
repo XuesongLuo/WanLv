@@ -20,6 +20,12 @@
         <result column="status" property="status"/>
         <result column="source_type" property="sourceType"/>
         <result column="agent_session_code" property="agentSessionCode"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="app_code" property="appCode"/>
+        <result column="assistant_code" property="assistantCode"/>
+        <result column="channel" property="channel"/>
+        <result column="end_user_id" property="endUserId"/>
+        <result column="request_context_json" property="requestContextJson"/>
         <result column="client_request_id" property="clientRequestId"/>
         <result column="remark" property="remark"/>
         <result column="cancel_reason" property="cancelReason"/>
@@ -31,7 +37,8 @@
     <sql id="Base_Column_List">
         id, reservation_no, user_id, scenic_area_id, spot_id, slot_id, visit_date,
         start_time, end_time, visitor_count, contact_name, contact_phone, status,
-        source_type, agent_session_code, client_request_id, remark, cancel_reason,
+        source_type, agent_session_code, tenant_id, app_code, assistant_code, channel,
+        end_user_id, request_context_json, client_request_id, remark, cancel_reason,
         cancel_time, create_time, update_time
     </sql>
 
@@ -128,12 +135,14 @@
         insert into spot_reservation_order (
             reservation_no, user_id, scenic_area_id, spot_id, slot_id, visit_date,
             start_time, end_time, visitor_count, contact_name, contact_phone, status,
-            source_type, agent_session_code, client_request_id, remark, cancel_reason,
+            source_type, agent_session_code, tenant_id, app_code, assistant_code, channel,
+            end_user_id, request_context_json, client_request_id, remark, cancel_reason,
             cancel_time, create_time, update_time
         ) values (
             #{reservationNo}, #{userId}, #{scenicAreaId}, #{spotId}, #{slotId}, #{visitDate},
             #{startTime}, #{endTime}, #{visitorCount}, #{contactName}, #{contactPhone}, #{status},
-            #{sourceType}, #{agentSessionCode}, #{clientRequestId}, #{remark}, #{cancelReason},
+            #{sourceType}, #{agentSessionCode}, #{tenantId}, #{appCode}, #{assistantCode}, #{channel},
+            #{endUserId}, #{requestContextJson}, #{clientRequestId}, #{remark}, #{cancelReason},
             #{cancelTime}, #{createTime}, #{updateTime}
         )
     </insert>

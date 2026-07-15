@@ -21,12 +21,16 @@ def get_project_root() -> str:
 
 def get_abs_path(relative_path: str) -> str:
     """
-    获取绝对路径
-    :param relative_path: 相对路径
+    获取绝对路径，支持绝对路径、~ 和环境变量。
+    :param relative_path: 相对路径或可展开路径
     :return: 绝对路径
     """
+    expanded_path = os.path.expandvars(os.path.expanduser(relative_path))
+    if os.path.isabs(expanded_path):
+        return os.path.abspath(expanded_path)
+
     project_root = get_project_root()
-    abs_path = os.path.join(project_root, relative_path)
+    abs_path = os.path.join(project_root, expanded_path)
     return abs_path
 
 

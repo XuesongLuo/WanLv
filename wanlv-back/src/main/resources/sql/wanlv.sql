@@ -1481,4 +1481,21 @@ INSERT INTO `visitor_session` VALUES (44, 'session_20260531_1', 1, '测试用户
 
 
 
+ALTER TABLE `spot_reservation_order`
+  ADD COLUMN IF NOT EXISTS `tenant_id` varchar(64) NULL DEFAULT NULL COMMENT 'Agent租户ID' AFTER `agent_session_code`,
+  ADD COLUMN IF NOT EXISTS `app_code` varchar(64) NULL DEFAULT NULL COMMENT 'Agent应用编码' AFTER `tenant_id`,
+  ADD COLUMN IF NOT EXISTS `assistant_code` varchar(64) NULL DEFAULT NULL COMMENT 'Agent助手编码' AFTER `app_code`,
+  ADD COLUMN IF NOT EXISTS `channel` varchar(64) NULL DEFAULT NULL COMMENT 'Agent渠道编码' AFTER `assistant_code`,
+  ADD COLUMN IF NOT EXISTS `end_user_id` varchar(128) NULL DEFAULT NULL COMMENT 'Agent外部用户标识' AFTER `channel`,
+  ADD COLUMN IF NOT EXISTS `request_context_json` text NULL COMMENT 'Agent请求上下文JSON' AFTER `end_user_id`;
+
+ALTER TABLE `agent_route_geo`
+  ADD COLUMN IF NOT EXISTS `agent_session_code` varchar(191) NULL DEFAULT NULL COMMENT 'Agent会话编号' AFTER `route_name`,
+  ADD COLUMN IF NOT EXISTS `tenant_id` varchar(64) NULL DEFAULT NULL COMMENT 'Agent租户ID' AFTER `agent_session_code`,
+  ADD COLUMN IF NOT EXISTS `app_code` varchar(64) NULL DEFAULT NULL COMMENT 'Agent应用编码' AFTER `tenant_id`,
+  ADD COLUMN IF NOT EXISTS `assistant_code` varchar(64) NULL DEFAULT NULL COMMENT 'Agent助手编码' AFTER `app_code`,
+  ADD COLUMN IF NOT EXISTS `channel` varchar(64) NULL DEFAULT NULL COMMENT 'Agent渠道编码' AFTER `assistant_code`,
+  ADD COLUMN IF NOT EXISTS `end_user_id` varchar(128) NULL DEFAULT NULL COMMENT 'Agent外部用户标识' AFTER `channel`,
+  ADD COLUMN IF NOT EXISTS `request_context_json` text NULL COMMENT 'Agent请求上下文JSON' AFTER `end_user_id`;
+
 SET FOREIGN_KEY_CHECKS = 1;

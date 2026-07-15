@@ -1,9 +1,16 @@
 collection_name: agent
-persist_directory: chroma_db_local_hf
+persist_directory: "chroma_db"
 k: 3
 data_path: data
-md5_hex_store: md5.text
+md5_hex_store: "chroma_db/md5.text"
 allow_knowledge_file_type: ["txt","pdf"]
+
+knowledge_source:
+  provider: backend
+  fallback_provider: null
+  backend_base_url: http://127.0.0.1:8081
+  backend_path: /api/v1/knowledge/documents
+  timeout: 30
 
 chunk_size: 700
 chunk_overlap: 100

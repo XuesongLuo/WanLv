@@ -1,0 +1,19 @@
+external_data_path: data/external/records.csv
+
+backend:
+  base_url: ""
+  timeout: 10
+
+service:
+  name: "agent-service"
+  protocol_version: "v1"
+  adapter_code:
+  default_assistant_code:
+  default_channel: "api"
+  supported_features:
+    - "chat"
+    - "knowledge-train"
+
+backend_api_prefix: {}
+
+enabled_external_toolkits: []

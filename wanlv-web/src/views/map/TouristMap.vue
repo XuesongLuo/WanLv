@@ -44,6 +44,7 @@ const STUN_SERVER = import.meta.env.VITE_DIGITAL_HUMAN_STUN_SERVER || ''
 const ICE_GATHERING_TIMEOUT = STUN_SERVER ? 1200 : 300
 const DIGITAL_HUMAN_API_URL =
   import.meta.env.VITE_DIGITAL_HUMAN_GUIDE_API_URL ||
+  import.meta.env.VITE_DIGITAL_HUMAN_SERVICE_API_URL ||
   import.meta.env.VITE_DIGITAL_HUMAN_API_URL ||
   'http://localhost:8011'
 
@@ -702,7 +703,7 @@ async function sendDigitalHumanQuestion() {
     }
     const result = await agentChatApi({
       userId: currentUserId.value,
-      content,
+      query: content,
       messageType: 'text',
       scenicAreaId: selectedScenicId.value,
       scenicAreaSource: selectedScenicId.value ? 'FRONTEND' : null,
